@@ -1,0 +1,7 @@
+# For the portable Windows packages (64-bit and 32-bit), with Python 3.8, the last one that also runs on Windows 7.
+# Python 3.9 and later need api-ms-win-core-path-l1-1-0.dll, which exists only from Windows 8 on.
+PySide2==5.15.2.1
+shiboken2==5.15.2.1
+numpy==1.24.4
+miniaudio==1.61
+cffi==1.17.1

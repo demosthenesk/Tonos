@@ -1,0 +1,5 @@
+#!/bin/sh
+HERE="$(dirname "$(readlink -f "$0")")"
+# Μέσω X11/XWayland, ώστε το περιβάλλον να σχεδιάζει τα δικά του πλαίσια παραθύρου.
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+exec "$HERE/usr/lib/tonos/tonos" "$@"

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Tonos
+GenericName=Acoustic frequencies
+GenericName[el]=Ακουστικές συχνότητες
+Comment=Play tones, beats and noise from 0.1 to 1000 Hz
+Comment[el]=Αναπαραγωγή τόνων, διακροτημάτων και θορύβου 0,1–1000 Hz
+Exec=tonos
+Icon=tonos
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=frequency;tone;binaural;noise;συχνότητα;ήχος;
