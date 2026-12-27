@@ -18,6 +18,7 @@ from tonos.output import Output, export_wav, list_devices
 from tonos.presets import PRESETS
 from tonos.qt import BINDING, QtCore
 from tonos.synth import BB, Spec, Synth
+from tonos.ui.style import load_fonts, missing_chars
 
 
 def measured_peak(path, channel):
@@ -54,20 +55,21 @@ def run(win, ctl, folder):
     for lang in ("el", "en"):
         i18n.set_language(lang)
         win.build()
-        for page in ("player", "catalogue", "settings"):
+        for page in ("player", "catalogue", "evidence", "mine", "export", "settings", "info"):
             win.go(page)
             for _ in range(5):
                 app.processEvents()
             win.grab().save(os.path.join(folder, f"{lang}-{page}.png"))
         titles[lang] = tr("Αναπαραγωγή", "Player")
     r["languages"] = titles
+    r["font"], r["missing_characters"] = load_fonts(), missing_chars()
     r["sound_survived_language_switch"] = ctl.state == "playing"
     wav = os.path.join(folder, "bb-10-340.wav")
     export_wav(wav, Spec(BB, 10, 340, centered=True), 6, 0.1)
     r["wav_hz"] = [round(measured_peak(wav, c), 2) for c in (0, 1)]
     r["devices"] = len(list_devices())
     r["real_output_at_zero_level"] = real_output()
-    r["ok"] = (r["sound_survived_language_switch"] and r["presets"] > 0
+    r["ok"] = (r["sound_survived_language_switch"] and r["presets"] > 0 and not r["missing_characters"]
                and all(abs(a - b) < 0.5 for a, b in zip(r["wav_hz"], (335, 345))))
     with open(os.path.join(folder, "report.json"), "w", encoding="utf-8") as f:
         json.dump(r, f, ensure_ascii=False, indent=1)

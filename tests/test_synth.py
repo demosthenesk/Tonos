@@ -8,12 +8,12 @@ from tonos.output import export_wav
 from tonos.synth import (AM, BB, MB, PN, PT, SAMPLE_RATE as SR, WN, KINDS, Spec, Synth, volume_to_amp)
 
 
-def steady(spec, seconds, amp=1.0):
+def steady(spec, seconds, amp=1.0, sr=SR):
     """Σταθερό τμήμα, αφού ολοκληρωθεί η έναρξη."""
-    s = Synth(spec, amp, seed=1)
+    s = Synth(spec, amp, sr, seed=1)
     s.start()
-    s.render(int(1.6 * SR))
-    return s.render(int(seconds * SR)).astype(float)
+    s.render(int(1.6 * sr))
+    return s.render(int(seconds * sr)).astype(float)
 
 
 def peaks(x, count):
@@ -243,3 +243,57 @@ def test_wav_cancel_leaves_nothing(tmp_path):
     p.write_bytes(b"keep")
     assert not export_wav(str(p), Spec(), 60, 0.1, cancelled=lambda: True)
     assert p.read_bytes() == b"keep" and list(tmp_path.iterdir()) == [p]
+
+
+HIGH = [1250, 1414, 2828, 5657, 8000, 11200, 12500, 15000, 16000, 18000, 20000, 21000, 22000]
+
+
+@pytest.mark.parametrize("sr", [44_100, 48_000, 96_000])
+@pytest.mark.parametrize("f", HIGH)
+def test_high_tones_are_exact_and_clean(f, sr):
+    """Σωστή συχνότητα και πλάτος, και τίποτε άλλο στο φάσμα: ούτε αναδίπλωση ούτε είδωλα."""
+    x = steady(Spec(PT, f), 2, sr=sr)
+    assert np.array_equal(x[:, 0], x[:, 1])
+    m = np.abs(np.fft.rfft(x[:, 0] * np.blackman(len(x)))) / (0.42 * len(x) / 2)
+    k = int(m.argmax())
+    assert k * sr / len(x) == pytest.approx(f, abs=0.5) and m[k] == pytest.approx(1, abs=0.01)
+    m[k - 20:k + 20] = 0
+    assert 20 * np.log10(m.max()) < -100
+
+
+def test_tone_above_the_device_limit_is_silent_not_aliased():
+    s = Synth(Spec(PT, 1000), 1.0, seed=1)
+    s.set_rate(32_000)
+    s.start()
+    s.render(2 * 32_000)
+    s.set_spec(Spec(PT, 18_000))
+    s.render(32_000)
+    assert s.too_high and not s.render(32_000).any()
+    s.set_spec(Spec(PT, 15_000))
+    s.render(32_000)
+    assert not s.too_high and np.abs(s.render(32_000)).max() == pytest.approx(1, abs=0.01)
+    assert Spec(AM, 1000, 1000).highest() == 3000 and Spec(BB, 10, 340).highest() == 350 and Spec(WN).highest() == 0
+
+
+def test_rate_change_keeps_durations():
+    s = Synth(Spec(PT, 200), 1.0)
+    s.set_rate(44_100)
+    s.set_timer(3)
+    s.start()
+    x = s.render(5 * 44_100)[:, 0]
+    assert 2.95 < np.nonzero(x)[0][-1] / 44_100 <= 3.001
+
+
+def test_limits_depend_on_the_kind():
+    assert Spec(PT, 5e4).clean().freq == 22_000 and Spec(BB, 5e4).clean().freq == 1000
+    assert [Spec(PT, f).ceiling() for f in (7999, 8000, 16_000)] == [0, -18, -30]
+    assert [Spec(PT, f).risk() for f in (5, 440, 8000, 16_000)] == [2, 0, 1, 2] and Spec(AM, 5).risk() == 0
+
+
+def test_live_changes_through_the_whole_range_never_clip():
+    rng = np.random.default_rng(5)
+    s = Synth(Spec(PT, 440), 1.0, 44_100, seed=1)
+    s.start()
+    for f in rng.uniform(20, 22_000, 100):
+        s.set_spec(Spec(PT, float(f)))
+        assert np.abs(s.render(int(rng.integers(64, 9000)))).max() <= 1.0

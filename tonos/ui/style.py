@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from tonos.controller import config_dir, portable_dir
+from tonos.qt import QFont, QFontDatabase, QFontInfo, QFontMetrics
 
 THEMES = {
     "dark": {
@@ -18,6 +19,37 @@ THEMES = {
         "input": "#ffffff",
     },
 }
+
+# Η γραμματοσειρά έρχεται μαζί με το πρόγραμμα: σε σύστημα χωρίς ελληνικά γράμματα θα φαίνονταν κουτάκια.
+FONT = "Liberation Sans"
+FONT_FILES = ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf")
+# Κάθε χαρακτήρας των κειμένων του προγράμματος πέρα από το ASCII. Το tests/test_fonts.py βρίσκει όποιον λείπει από εδώ.
+CHARS = ("ΆΈΉΊΌΎΏΐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩΪΫάέήίΰαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώ"
+         "§«±²·»ØóÓ–—’“”•…−\u00a0")
+_loaded = []
+
+
+def load_fonts():
+    """Μία φορά, αφού υπάρχει QApplication. Επιστρέφει τις οικογένειες που φορτώθηκαν."""
+    if not _loaded:
+        folder = Path(sys._MEIPASS) / "fonts" if getattr(sys, "frozen", False) else Path(__file__).parent.parent / "fonts"
+        for name in FONT_FILES:
+            _loaded.extend(QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(str(folder / name))))
+    return _loaded
+
+
+def missing_chars():
+    """Χαρακτήρες που δεν μπορεί να δείξει η γραμματοσειρά του προγράμματος, σε κανονικά και έντονα."""
+    out = []
+    for bold in (False, True):
+        f = QFont(FONT)
+        f.setBold(bold)
+        if QFontInfo(f).family() != FONT:
+            return [QFontInfo(f).family()]
+        m = QFontMetrics(f)
+        out += [c for c in CHARS + "".join(map(chr, range(33, 127))) if not m.inFont(c)]
+    return out
+
 
 ASSETS = None                                # το ορίζει μόνο το πακετάρισμα
 
@@ -54,7 +86,7 @@ def stylesheet(name: str) -> str:
     up_h, down_h = _arrow_svg("up", t["text"]), _arrow_svg("down", t["text"])
     bw = SPIN_BUTTON_W
     return f"""
-* {{ font-family: "Inter", "Segoe UI", "Ubuntu", "Noto Sans", sans-serif; font-size: 10pt; color: {t['text']}; }}
+* {{ font-family: "{FONT}", "Segoe UI", "Tahoma", sans-serif; font-size: 10pt; color: {t['text']}; }}
 QMainWindow, QDialog, #Content {{ background: {t['bg']}; }}
 QWidget#Sidebar {{ background: {t['side']}; border-right: 1px solid {t['line']}; }}
 QLabel#Brand {{ font-size: 15pt; font-weight: 700; letter-spacing: .5px; }}
@@ -125,6 +157,10 @@ QLabel#Freq {{ font-size: 30pt; font-weight: 800; color: {t['accent']}; }}
 QLabel#Warn {{ color: {t['warn']}; }}
 QLabel#Grade {{ background: {t['card2']}; border: 1px solid {t['line']}; border-radius: 7px; padding: 3px 9px;
     font-weight: 700; }}
+QPushButton#Grade {{ background: {t['card2']}; border: 1px solid {t['line']}; border-radius: 7px; padding: 3px 11px;
+    font-weight: 700; }}
+QPushButton#Grade:hover {{ background: {t['hover']}; }}
+QPushButton#Grade:focus {{ border: 1px solid {t['accent']}; }}
 QProgressBar {{ background: {t['card2']}; border: none; border-radius: 5px; height: 10px; text-align: center; color: transparent; }}
 QProgressBar::chunk {{ background: {t['accent']}; border-radius: 5px; }}
 QTabWidget::pane {{ border: none; }}

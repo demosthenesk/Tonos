@@ -30,7 +30,7 @@ win.show()
 problems = []
 
 
-def wait(ms=80):
+def wait(ms=300):                    # η Qt τακτοποιεί μια νέα σελίδα σε περισσότερα από ένα βήματα
     loop = QEventLoop()
     QTimer.singleShot(ms, loop.quit)
     loop.exec()
@@ -76,6 +76,22 @@ for lang in ("el", "en"):
         win.go("mine")
         shot("mine-empty")
         win.go("player")
+        ctl.load("cat", "pt-528")
+        shot("player-uses")
+        for f in (528, 963):
+            ctl.load("cat", f"pt-{f}")
+            shot(f"player-chakra-{f}")
+        ctl.load("cat", "pt-90")
+        shot("player-90")
+        win.go("catalogue")
+        win.pages["catalogue"].search.setText("90")
+        shot("catalogue-90")
+        win.pages["catalogue"].search.setText("chakra")
+        shot("catalogue-chakra")
+        win.pages["catalogue"].search.clear()
+        win.go("player")
+        ctl.edit(kind="PN")
+        shot("player-noise")
         ctl.load("cat", "bb-10-340")
         ctl.play()
         wait(400)
@@ -87,6 +103,8 @@ for lang in ("el", "en"):
         shot("player-custom")
         ctl.edit(kind=PT, freq=5)
         shot("player-inaudible")
+        ctl.load("cat", "pt-18000")
+        shot("player-high")
         ctl.edit(kind="PN")
         shot("player-noise")
         ctl.set_volume(20)
@@ -98,10 +116,14 @@ for lang in ("el", "en"):
         win.go("catalogue")
         page = win.pages["catalogue"]
         for q, name in (("432", "catalogue"), ("schumann", "catalogue-info"), ("zzz", "catalogue-none"),
-                        ("", "catalogue-all")):
+                        ("tinnitus", "catalogue-high-info"), ("12.500", "catalogue-high"), ("", "catalogue-all")):
             page.search.setText(q)
             shot(name)
+        page.search.setText("432")
+        win.explain("N")
+        shot("evidence")
         ctl.export_result = ("ok", "/home/user/Music/Tonos BB 10Hz 5min.wav")
+        ctl.load("cat", "pt-12500")
         win.go("export")
         win.pages["export"].sync_export()
         shot("export")

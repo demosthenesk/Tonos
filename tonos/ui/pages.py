@@ -10,21 +10,25 @@ from pathlib import Path
 
 from tonos.qt import (QDesktopServices, QDialog, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
                       QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QScrollArea,
-                      QSignalBlocker, QSize, QSizePolicy, QStandardPaths, QUrl, QVBoxLayout, QWidget, Qt, Signal)
+                      QSignalBlocker, QSize, QSizePolicy, QStandardPaths, QTimer, QUrl, QVBoxLayout, QWidget, Qt,
+                      Signal)
 
 from tonos import APP_NAME, VERSION, i18n
 from tonos.controller import CEILINGS, LONG_LISTEN, LOUD_VOLUME, MAX_MINUTES, can_save
+from tonos.evidence import COMBINED, COMBINED_INTRO, GRADE_INFO, INTRO, USES_INFO, grade_counts
 from tonos.i18n import hz, tr
 from tonos.output import list_devices
-from tonos.presets import BY_ID, GRADES, SOURCES, Preset, all_entries
+from tonos.presets import BY_ID, GRADES, SOURCES, SOURCES_NOTE, USE_NAMES, USES, Preset, all_entries, uses_of
 from tonos.synth import (AM, AUDIBLE_MIN, BB, CARRIER_MAX, CARRIER_MIN, FREQ_MAX, FREQ_MIN, KINDS, MB, NOISE_KINDS, PN,
-                         PT, WN, Spec)
-from tonos.texts import advice, describe, headline, kind_help, kind_name, safety_points
+                         PT, RATE_MAX, WN, Spec)
+from tonos.texts import (advice, describe, headline, headphone_note, kind_help, kind_name, out_of_reach,
+                         safety_points, use_line, uses_note)
 from tonos.ui.icons import app_pixmap, svg_icon
 from tonos.ui.style import color
 from tonos.ui.widgets import (Combo, IconLabel, IntSpin, NumberSpin, Scope, SettingRow, Slider, button, card, fit_field,
                               label, sep)
 
+BANDS = ((0, 20), (20, 1000), (1000, 8000), (8000, 16_000), (16_000, 1e9))      # φίλτρο του καταλόγου
 KIND_ICON = {PT: "wave", BB: "headphones", MB: "volume", AM: "volume", WN: "quick", PN: "quick"}
 
 
@@ -85,8 +89,16 @@ class Page(QWidget):
         pass
 
 
+def uses_html(uses, studied, found) -> str:
+    """Οι εφαρμογές, μία σε κάθε γραμμή, με το είδος τους γραμμένο."""
+    lines = ["<b>{}</b>: {}".format(*use_line(u, studied)) for u in uses]
+    note = uses_note(uses, found)
+    return "<br>".join(lines + ([note] if note else []))
+
+
 class EvidenceView(QWidget):
     """Τι αναφέρεται για μία καταχώριση, με πηγές και βαθμό τεκμηρίωσης."""
+    gradeClicked = Signal(str)
 
     def __init__(self, theme):
         super().__init__()
@@ -114,12 +126,19 @@ class EvidenceView(QWidget):
             return
         playable = isinstance(e, Preset)
         row = QHBoxLayout()
-        row.addWidget(label(tr("Τεκμηρίωση: ", "Evidence: ") + " / ".join(e.grade), "Grade"))
+        row.addWidget(label(tr("Τεκμηρίωση", "Evidence"), muted=True))
+        for g in e.grade:
+            b = button(g, "Grade", on_click=lambda g=g: self.gradeClicked.emit(g))
+            b.setToolTip(tr(f"Τι σημαίνει ο βαθμός {g}", f"What grade {g} means"))
+            b.setAccessibleName(tr("Βαθμός ", "Grade ") + g + ": " + tr(*GRADE_INFO[g][0]))
+            b.setAccessibleDescription(b.toolTip())
+            row.addWidget(b)
         row.addWidget(label(tr(*e.grade_note) if e.grade_note else "", wrap=True), 1)
         self.lay.addLayout(row)
         self.lay.addWidget(label("\n".join(f"{g}: {tr(*GRADES[g])}" for g in e.grade), wrap=True, muted=True))
         if not playable:
             self._block(tr("Γιατί δεν παίζεται", "Why it cannot be played"), tr(*e.why), warn=True)
+        self._block(tr("Εφαρμογές", "Uses"), uses_html(*uses_of(None, e)))
         self._block(tr("Τι αναφέρεται", "What is reported"), tr(*e.finding))
         if playable and e.claim:
             self._block(tr("Δημοφιλής ή μεταφυσικός ισχυρισμός, μη αποδεδειγμένος",
@@ -155,6 +174,25 @@ def source_link(n, theme):
     return w
 
 
+class HeadphoneNote(QWidget):
+    """Εικονίδιο και κείμενο για τα ακουστικά. Κρύβεται όταν ο ήχος δεν τα χρειάζεται."""
+
+    def __init__(self, theme):
+        super().__init__()
+        r = QHBoxLayout(self)
+        r.setContentsMargins(0, 4, 0, 0)
+        r.setSpacing(8)
+        r.addWidget(IconLabel("headphones", color(theme, "accent"), 18), 0, Qt.AlignTop)
+        self.text = label("", wrap=True)
+        self.text.setTextFormat(Qt.RichText)
+        r.addWidget(self.text, 1)
+
+    def show_spec(self, spec):
+        note = headphone_note(spec) if spec else None
+        self.setVisible(note is not None)
+        self.text.setText("<b>%s</b>. %s" % note if note else "")
+
+
 # ------------------------------------------------------------------ Αναπαραγωγή
 class PlayerPage(Page):
     openCatalogue = Signal()
@@ -186,6 +224,13 @@ class PlayerPage(Page):
         self.state_label = label("", muted=True)
         for w in (self.freq_label, self.desc_label, self.state_label):
             col.addWidget(w)
+        self.headphones = HeadphoneNote(self.theme)
+        col.addWidget(self.headphones)
+        col.addSpacing(8)
+        col.addWidget(label(tr("Εφαρμογές", "Uses"), muted=True))
+        self.uses_label = label("", wrap=True)
+        self.uses_label.setTextFormat(Qt.RichText)
+        col.addWidget(self.uses_label)
         col.addStretch(1)
         l.addLayout(col, 3)
         sc = QVBoxLayout()
@@ -249,7 +294,8 @@ class PlayerPage(Page):
         fr = QHBoxLayout()
         fr.setSpacing(10)
         fr.addWidget(self.freq)
-        fr.addWidget(label(tr("0,1 έως 1000 Hz", "0.1 to 1000 Hz"), muted=True), 1)
+        self.freq_range = label("", muted=True)
+        fr.addWidget(self.freq_range, 1)
         self.rows = {
             "freq": (self.freq_name, fr),
             "kind": (label(tr("Τύπος ήχου", "Sound type")), self.kind),
@@ -342,7 +388,7 @@ class PlayerPage(Page):
             band = None
             for e in all_entries():
                 if isinstance(e, Preset):
-                    b = sum(e.spec.freq >= x for x in (4, 13, 100))
+                    b = sum(e.spec.freq >= x for x in (4, 13, 100, 1250, 9000, 17_000))
                     if b != band:
                         c.insertSeparator(c.count())
                         band = b
@@ -376,6 +422,9 @@ class PlayerPage(Page):
         s, ctl = self.ctl.spec, self.ctl
         noise_kind = s.kind in NOISE_KINDS
         blockers = [QSignalBlocker(w) for w in (self.freq, self.carrier, self.depth, self.noise_level)]
+        top = RATE_MAX if ctl.is_beat and not ctl.auto else FREQ_MAX
+        self.freq.setRange(FREQ_MIN, top)
+        self.freq_range.setText(tr(f"0,1 έως {top:.0f} Hz", f"0.1 to {top:.0f} Hz"))
         self.freq.setValue(s.freq)
         self.carrier.setValue(s.carrier)
         self.depth.setValue(round(s.depth * 100))
@@ -401,18 +450,16 @@ class PlayerPage(Page):
 
         self.freq_label.setText(headline(s))
         self.desc_label.setText(describe(s))
+        self.headphones.show_spec(s)
         self.scope.set_spec(s)
         self.scope_label.setText(tr("Σχηματικά: πάνω αριστερό, κάτω δεξί αυτί",
                                     "Schematic: top left ear, bottom right ear") if s.kind == BB
                                  else tr("Σχηματική κυματομορφή", "Schematic waveform"))
-        text, warn = advice(s, ctl.auto)
-        self.advice.setObjectName("Warn" if warn else "Muted")
-        self.advice.style().unpolish(self.advice)
-        self.advice.style().polish(self.advice)
-        self.advice.setText(text)
+        self._sync_advice()
         self.audible.setVisible(s.kind == PT and s.freq < AUDIBLE_MIN)
 
         entry = BY_ID.get(ctl.preset[1]) if ctl.preset and ctl.preset[0] == "cat" else None
+        self.uses_label.setText(uses_html(*uses_of(s, entry)))
         if entry is not self._shown:
             self._shown = entry
             self.info_card.setVisible(entry is not None)
@@ -421,6 +468,16 @@ class PlayerPage(Page):
             self.evidence.show_entry(entry)
         self.sync_state()
         self._sync_volume()
+
+    def _sync_advice(self):
+        ctl = self.ctl
+        text, warn = (out_of_reach(ctl.synth.sr), True) if ctl.synth.too_high else advice(ctl.spec, ctl.auto)
+        if text == self.advice.text():
+            return
+        self.advice.setObjectName("Warn" if warn else "Muted")
+        self.advice.style().unpolish(self.advice)
+        self.advice.style().polish(self.advice)
+        self.advice.setText(text)
 
     def sync_state(self):
         playing = self.ctl.state == "playing"
@@ -431,12 +488,15 @@ class PlayerPage(Page):
             b.style().polish(b)
             b.setText(" " + (tr("Διακοπή", "Stop") if playing else tr("Έναρξη", "Play")))
             b.setIcon(svg_icon("stop" if playing else "play", self.c("risk" if playing else "accent_text")))
+        self._sync_advice()                   # ο ρυθμός της συσκευής γίνεται γνωστός όταν ανοίξει
         self.tick()
 
     def tick(self):
         st, rem = self.ctl.state, self.ctl.synth.remaining
         if st == "playing":
-            t = tr("Παίζει", "Playing")
+            t = tr("Δεν αποδίδεται από αυτή την έξοδο", "This output cannot reproduce it") if self.ctl.synth.too_high \
+                else tr("Παίζει, ακόμη κι αν δεν ακούγεται", "Playing, even if you cannot hear it") \
+                if self.ctl.spec.risk() else tr("Παίζει", "Playing")
             if rem is not None:
                 t += tr(f" · απομένουν {fmt_clock(rem)}", f" · {fmt_clock(rem)} left")
         elif st == "stopping":
@@ -461,6 +521,9 @@ class PlayerPage(Page):
         warn, long = [], ctl.listened > LONG_LISTEN
         if ctl.volume > LOUD_VOLUME:
             warn.append(tr("Υψηλή στάθμη. Κρατήστε την ακρόαση σύντομη.", "High level. Keep listening short."))
+        if ctl.volume_reset:
+            warn.append(tr("Η ένταση γύρισε στο 20%, γιατί ο προηγούμενος τόνος ίσως δεν ακουγόταν.",
+                           "The volume went back to 20%, because the previous tone may not have been audible."))
         if long:
             warn.append(tr("Ακούτε πάνω από μία ώρα. Κάντε ένα διάλειμμα.",
                            "You have been listening for over an hour. Take a break."))
@@ -514,20 +577,41 @@ class CataloguePage(Page):
         self.search.setPlaceholderText(tr("Αναζήτηση: 40, ύπνος, Solfeggio…", "Search: 40, sleep, Solfeggio…"))
         self.search.setClearButtonEnabled(True)
         r.addWidget(self.search, 1)
+        self.use = Combo()
+        self.use.addItem(tr("Όλες οι εφαρμογές", "All uses"), "")
+        used = {u[0] for e in all_entries() for u in USES[e.id]}
+        for name, tag in sorted(((tr(*USE_NAMES[t]), t) for t in used), key=lambda x: plain(x[0])):
+            self.use.addItem(name, tag)
+        self.use.setMaxVisibleItems(18)
+        r.addWidget(self.use, 1)
+        self.lay.addLayout(r)
+        r = QHBoxLayout()
         self.kind = Combo()
         self.kind.addItem(tr("Όλοι οι τύποι", "All types"), "")
         for k in (PT, BB, MB, AM):
             self.kind.addItem(kind_name(k), k)
         self.kind.addItem(tr("Δεν παίζονται", "Not playable"), "info")
-        r.addWidget(self.kind)
+        r.addWidget(self.kind, 1)
+        self.band = Combo()
+        self.band.addItem(tr("Όλες οι συχνότητες", "All frequencies"), -1)
+        for i, (lo, hi) in enumerate(BANDS):
+            self.band.addItem(tr(f"Έως {hi} Hz", f"Up to {hi} Hz") if i == 0 else tr(f"Από {lo} Hz", f"From {lo} Hz")
+                              if hi > FREQ_MAX else f"{lo}–{hi} Hz", i)
+        r.addWidget(self.band, 1)
         self.grade = Combo()
         self.grade.addItem(tr("Κάθε τεκμηρίωση", "Any evidence"), "")
         for g in GRADES:
             self.grade.addItem(tr("Βαθμός ", "Grade ") + g, g)
-        r.addWidget(self.grade)
+        r.addWidget(self.grade, 1)
         self.lay.addLayout(r)
+        for c in (self.use, self.kind, self.band, self.grade):      # στενεύουν και με πλατιά γραμματοσειρά
+            c.setSizeAdjustPolicy(Combo.AdjustToMinimumContentsLengthWithIcon)
+            c.setMinimumContentsLength(12)
+            c.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.use.setCurrentIndex(max(0, self.use.findData(memory.get("use", ""))))
         self.kind.setCurrentIndex(max(0, self.kind.findData(memory.get("kind", ""))))
         self.grade.setCurrentIndex(max(0, self.grade.findData(memory.get("grade", ""))))
+        self.band.setCurrentIndex(memory.get("band", -1) + 1)
 
         r = QHBoxLayout()
         r.setSpacing(16)
@@ -545,6 +629,8 @@ class CataloguePage(Page):
         l.addWidget(self.title)
         self.desc = label("", wrap=True, muted=True)
         l.addWidget(self.desc)
+        self.headphones = HeadphoneNote(theme)
+        l.addWidget(self.headphones)
         self.load_button = button(tr("Άνοιγμα στην αναπαραγωγή", "Open in the player"), "Primary", icon="play",
                                   color=self.c("accent_text"), on_click=self._load)
         self.load_button.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
@@ -558,16 +644,35 @@ class CataloguePage(Page):
         r.addWidget(f, 3)
         self.lay.addLayout(r, 1)
         self.entries = all_entries()
-        self.index = [plain(" ".join([e.title(), str(e.title()).replace(",", "."), self._kind_text(e), e.refs,
+        self.index = [plain(" ".join([e.title(), self._thousands(e), self._kind_text(e), e.refs,
                                       *(x for p in ("finding", "claim", "note", "why") for x in
                                         getattr(e, p, ())),
+                                      *(x for u in USES[e.id] for x in USE_NAMES[u[0]]),
                                       *(SOURCES[s][0] for s in e.sources)])) for e in self.entries]
         self.search.textChanged.connect(self.fill)
+        self.use.activated.connect(self.fill)
         self.kind.activated.connect(self.fill)
         self.grade.activated.connect(self.fill)
+        self.band.activated.connect(self.fill)
         self.list.currentItemChanged.connect(self._show)
         self.list.itemActivated.connect(lambda _: self._load())
         self.fill()
+
+    def show_grade(self, grade):
+        """Όλες οι καταχωρίσεις με αυτόν τον βαθμό, χωρίς άλλο φίλτρο."""
+        with QSignalBlocker(self.search):
+            self.search.clear()
+        for c in (self.use, self.kind, self.band):
+            c.setCurrentIndex(0)
+        self.grade.setCurrentIndex(self.grade.findData(grade))
+        self.memory.pop("id", None)
+        self.fill()
+
+    @staticmethod
+    def _thousands(e):
+        """Το «12.500» του καταλόγου βρίσκει κι αυτό τα 12500 Hz."""
+        f = e.spec.freq if isinstance(e, Preset) else 0
+        return f"{f:,.0f}" if f >= 1000 else ""
 
     @staticmethod
     def _kind_text(e):
@@ -576,6 +681,8 @@ class CataloguePage(Page):
     def fill(self, *_):
         m = self.memory
         m["text"], m["kind"], m["grade"] = self.search.text(), self.kind.currentData(), self.grade.currentData()
+        m["band"], m["use"] = self.band.currentData(), self.use.currentData()
+        low, high = BANDS[m["band"]] if m["band"] >= 0 else (0, 1e9)
         words = re.sub(r"(\d)(hz)", r"\1 \2", plain(m["text"])).split()
         # χωρίς τελικό σίγμα το «ύπνος» βρίσκει και το «ύπνου»
         words = [w[:-1] if len(w) > 4 and w.endswith("σ") else w for w in words]
@@ -587,7 +694,11 @@ class CataloguePage(Page):
                 playable = isinstance(e, Preset)
                 if m["kind"] and m["kind"] != (e.spec.kind if playable else "info"):
                     continue
+                if m["use"] and all(u[0] != m["use"] for u in USES[e.id]):
+                    continue
                 if m["grade"] and m["grade"] not in e.grade:
+                    continue
+                if not low <= (e.spec.freq if playable else e.sort) <= high:
                     continue
                 hay = self.index[i]
                 # αριθμός: ταιριάζει ολόκληρος (το «40» δεν φέρνει το 340)
@@ -596,6 +707,10 @@ class CataloguePage(Page):
                 it = QListWidgetItem(svg_icon(KIND_ICON[e.spec.kind] if playable else "info",
                                               self.c("accent" if playable else "muted")),
                                      f"{e.title()}\n{self._kind_text(e)} · {' / '.join(e.grade)} {e.refs}")
+                need = e.spec.headphones() if playable else 0
+                if need:
+                    it.setText(it.text() + "\n" + (tr("Απαραίτητα ακουστικά", "Stereo headphones required") if need == 2
+                                                   else tr("Συνιστώνται ακουστικά", "Headphones recommended")))
                 it.setData(Qt.UserRole, i)
                 self.list.addItem(it)
                 if e.id == keep:
@@ -620,6 +735,7 @@ class CataloguePage(Page):
             self.memory["id"] = e.id
             self.title.setText(f"{e.title()} · {self._kind_text(e)}")
             self.desc.setText(describe(e.spec) if playable else tr("Μόνο για ενημέρωση", "For information only"))
+        self.headphones.show_spec(e.spec if playable else None)
         self.evidence.show_entry(e)
 
     def _load(self):
@@ -627,6 +743,80 @@ class CataloguePage(Page):
         if isinstance(e, Preset):
             self.ctl.load("cat", e.id)
             self.loaded.emit()
+
+
+# ------------------------------------------------------------------ Τεκμηρίωση
+class EvidencePage(Page):
+    """Τι σημαίνει κάθε βαθμός, με παράδειγμα και σύνδεσμο στον κατάλογο."""
+    showGrade = Signal(str)
+
+    def __init__(self, ctl, theme):
+        super().__init__(ctl, tr("Τεκμηρίωση", "Evidence"), theme)
+        f, l = card()
+        l.addWidget(label(tr("Τι σημαίνουν οι βαθμοί", "What the grades mean"), "H2"))
+        l.addWidget(bullets([tr(*t) for t in INTRO]))
+        self.lay.addWidget(f)
+        self.cards, self.links = {}, {}
+        for g, (title, wrong, entry, example, refs) in GRADE_INFO.items():
+            f, l = card()
+            r = QHBoxLayout()
+            r.addWidget(label(g, "Grade"))
+            r.addWidget(label(tr(*title), "H2", wrap=True), 1)
+            l.addLayout(r)
+            l.addWidget(label(tr(*GRADES[g]), wrap=True))
+            self._part(l, tr("Τι δεν σημαίνει", "What it does not mean"), tr(*wrong))
+            self._part(l, tr("Παράδειγμα", "Example"), self._example(entry, example))
+            for n in refs:
+                l.addWidget(source_link(n, theme))
+            total, playable = grade_counts(g)
+            b = button(tr(f"Άνοιγμα στον κατάλογο: {total} καταχωρίσεις", f"Open in the catalogue: {total} entries"),
+                       icon="list", color=self.c("text"), on_click=lambda g=g: self.showGrade.emit(g))
+            b.setAccessibleName(tr("Βαθμός ", "Grade ") + g + ". " + b.text().strip())
+            b.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+            l.addWidget(b)
+            l.addWidget(label(tr(f"Οι {playable} από αυτές παίζονται.", f"{playable} of them can be played."), muted=True))
+            self.lay.addWidget(f)
+            self.cards[g], self.links[g] = f, b
+
+        f, l = card()
+        l.addWidget(label(tr("Περισσότεροι βαθμοί μαζί", "More than one grade"), "H2"))
+        l.addWidget(label(tr(*COMBINED_INTRO), wrap=True))
+        for entry, text, refs in COMBINED:
+            e = next(x for x in all_entries() if x.id == entry)
+            self._part(l, " / ".join(e.grade),
+                       self._example(entry, text) + " " + " ".join(f"[{n}]" for n in refs))
+        self.lay.addWidget(f)
+
+        f, l = card()
+        l.addWidget(label(tr("Οι ενδείξεις στο πεδίο «Εφαρμογές»", "The labels in the “Uses” field"), "H2"))
+        for name, text in USES_INFO:
+            self._part(l, tr(*name), tr(*text))
+        self.lay.addWidget(f)
+        self.lay.addStretch(1)
+
+    @staticmethod
+    def _part(lay, title, text):
+        lay.addWidget(label(title, wrap=True, muted=True))
+        lay.addWidget(label(text, wrap=True))
+
+    @staticmethod
+    def _example(entry, text):
+        e = next(x for x in all_entries() if x.id == entry)
+        return f"{e.title()} · {CataloguePage._kind_text(e)}: {tr(*text)}"
+
+    def open_grade(self, grade):
+        """Φέρνει τον βαθμό στην κορυφή. Η εστίαση πάει στον σύνδεσμό του, για πληκτρολόγιο και αναγνώστη οθόνης."""
+        self.links[grade].setFocus(Qt.OtherFocusReason)
+        body = self.area.widget()
+
+        def scroll():
+            self.area.verticalScrollBar().setValue(max(0, self.cards[grade].y() - 16))
+        # μια σελίδα που μόλις χτίστηκε παίρνει το τελικό της ύψος σε περισσότερα από ένα βήματα
+        for ms in (0, 60, 250):
+            t = QTimer(body)
+            t.setSingleShot(True)
+            t.timeout.connect(scroll)
+            t.start(ms)
 
 
 # ------------------------------------------------------------------ Οι ρυθμίσεις μου
@@ -710,6 +900,8 @@ class ExportPage(Page):
                                   "ανοίξετε αλλού.",
                                   "Independent of the playback volume. Turn your device down before opening it "
                                   "elsewhere."), self.level))
+        self.limit = label("", "Warn", wrap=True)
+        l.addWidget(self.limit)
         l.addWidget(sep())
         self.bits = Combo()
         self.bits.addItem("24 bit", 24)
@@ -752,6 +944,12 @@ class ExportPage(Page):
         s = self.ctl.spec
         self.head.setText(headline(s))
         self.desc.setText(describe(s))
+        top = s.ceiling()
+        self.limit.setVisible(top < 0)
+        self.limit.setText(tr(f"Σε αυτή τη συχνότητα η στάθμη δεν ξεπερνά τα −{-top:.0f} dBFS. Μην ανεβάσετε την ένταση για να "
+                              "την ακούσετε.",
+                              f"At this frequency the level does not exceed −{-top:.0f} dBFS. Do not raise the volume to "
+                              "hear it."))
 
     def _export(self):
         s, m = self.ctl.spec, self.minutes.value()
@@ -955,23 +1153,30 @@ class InfoPage(Page):
         self.lay.addWidget(f)
 
         f, l = card()
-        l.addWidget(label(tr("Κλίμακα τεκμηρίωσης", "Evidence scale"), "H2"))
-        l.addWidget(label(tr("Συντακτική αξιολόγηση κάθε καταχώρισης του καταλόγου, όχι επίσημη κλινική αξιολόγηση. "
-                             "Κανένας βαθμός δεν πιστοποιεί μεταφυσική ιδιότητα.",
-                             "An editorial rating of each catalogue entry, not an official clinical rating. No grade "
-                             "certifies a metaphysical property."), wrap=True, muted=True))
+        l.addWidget(label(tr("Όροι των μελετών", "Terms used in the studies"), "H2"))
         g = QGridLayout()
-        g.setHorizontalSpacing(14)
+        g.setHorizontalSpacing(18)
         g.setVerticalSpacing(8)
         g.setColumnStretch(1, 1)
-        for i, (k, t) in enumerate(GRADES.items()):
-            g.addWidget(label(k, "Grade"), i, 0, Qt.AlignTop)
-            g.addWidget(label(tr(*t), wrap=True), i, 1)
+        for i, (k, t) in enumerate((
+                ("EEG", tr("Ηλεκτροεγκεφαλογράφημα: καταγραφή των ηλεκτρικών ταλαντώσεων του εγκεφάλου.",
+                           "Electroencephalogram: a recording of the brain's electrical oscillations.")),
+                ("ASSR", tr("Μετρήσιμη απόκριση του εγκεφάλου σε ήχο που επαναλαμβάνεται ή πάλλεται.",
+                            "Measurable brain response to a repeating or pulsating sound.")),
+                ("ABR", tr("Απόκριση του εγκεφαλικού στελέχους σε σύντομους ήχους. Χρησιμοποιείται σε εξετάσεις ακοής.",
+                           "Response of the brainstem to short sounds. It is used in hearing tests.")),
+                ("EHFA", tr("Εξέταση ακοής πάνω από το σύνηθες όριο των 8 kHz.",
+                            "Hearing test above the usual limit of 8 kHz.")),
+                ("fMRI", tr("Απεικόνιση μεταβολών που σχετίζονται με τη δραστηριότητα του εγκεφάλου. Δεν είναι θεραπεία.",
+                            "Imaging of changes related to brain activity. It is not a therapy.")))):
+            g.addWidget(label(k), i, 0, Qt.AlignTop)
+            g.addWidget(label(t, wrap=True, muted=True), i, 1)
         l.addLayout(g)
         self.lay.addWidget(f)
 
         f, l = card()
-        l.addWidget(label(tr("Πηγές του καταλόγου", "Catalogue sources"), "H2"))
+        l.addWidget(label(tr("Πηγές", "Sources"), "H2"))
+        l.addWidget(label(tr(*SOURCES_NOTE), wrap=True, muted=True))
         for n in SOURCES:
             l.addWidget(source_link(n, theme))
         self.lay.addWidget(f)

@@ -135,6 +135,8 @@ class Controller(QObject):
         super().__init__()
         self.settings = settings or Settings()
         i18n.set_language(self.settings.get("language") or i18n.system_language())
+        self.confirm_high = None              # ερώτηση πριν παίξει πρώτη φορά υψηλός τόνος· την ορίζει το παράθυρο
+        self.volume_reset = False             # η ένταση γύρισε μόνη της στο αρχικό επίπεδο
         self.preset = None                    # ("cat", id), ("user", όνομα) ή None
         self.auto = False                     # ο τύπος επιλέχθηκε αυτόματα επειδή η συχνότητα δεν ακούγεται
         self._chosen_kind = False
@@ -166,7 +168,7 @@ class Controller(QObject):
 
     @property
     def amplitude(self):
-        return volume_to_amp(self.volume, self.ceiling)
+        return volume_to_amp(self.volume, min(self.ceiling, self.spec.ceiling()))
 
     @property
     def level_db(self):
@@ -179,7 +181,18 @@ class Controller(QObject):
             return "playing"
         return "stopping" if self.output.is_open and not self.synth.idle else "stopped"
 
+    def _allowed(self, spec) -> bool:
+        """Την πρώτη φορά, ένας τόνος που μπορεί να μην ακούγεται παίζει μόνο αφού διαβαστεί η προειδοποίηση."""
+        if spec.ceiling() == 0 or self.settings.get("high_tone_ok") or self.confirm_high is None:
+            return True
+        if not self.confirm_high():
+            return False
+        self.settings.set("high_tone_ok", True)
+        return True
+
     def play(self):
+        if not self._allowed(self.spec):
+            return
         self.synth.set_spec(self.spec)
         self.synth.set_amplitude(self.amplitude)
         self.synth.set_timer(self.minutes * 60)
@@ -227,6 +240,7 @@ class Controller(QObject):
 
     def set_volume(self, percent: int):
         self.volume = int(min(100, max(0, percent)))
+        self.volume_reset = False
         self.synth.set_amplitude(self.amplitude)
         self.volumeChanged.emit()
 
@@ -254,29 +268,46 @@ class Controller(QObject):
 
     # -- επιλογή συχνότητας -------------------------------------------------------
     def _set(self, spec: Spec, preset=None):
-        self.spec = spec.clean()
+        spec = spec.clean()
+        # Όποιος ανέβασε την ένταση σε τόνο που δεν άκουγε δεν πρέπει να ακούσει ξαφνικά δυνατά τον επόμενο.
+        # Το ίδιο από χαμηλό τόνο, που τα μικρά ηχεία σχεδόν δεν αποδίδουν, σε πιο ψηλό.
+        louder = spec.risk() < self.spec.risk() or (self.spec.low() and not spec.low())
+        reset = louder and self.volume > START_VOLUME
+        self.spec = spec
         self.preset = preset
+        if reset:
+            self.volume, self.volume_reset = START_VOLUME, True
         self.synth.set_spec(self.spec)
+        self.synth.set_amplitude(self.amplitude)
         self.settings.set("last_spec", self.spec.to_dict())
         self.specChanged.emit()
 
     def load(self, kind: str, key: str):
         spec = BY_ID[key].spec if kind == "cat" else self.user_spec(key)
-        if spec is not None:
+        if spec is not None and self._may_change(spec):
             self.auto = self._chosen_kind = False
             self._set(spec, (kind, key))
 
+    def _may_change(self, spec) -> bool:
+        if self.synth.gate and not self._allowed(spec):
+            self.specChanged.emit()           # η διεπαφή δείχνει ξανά αυτό που παίζει
+            return False
+        return True
+
     def edit(self, **changes):
         """Αλλαγή από τον χρήστη. Η ρύθμιση παύει να είναι η προεπιλογή από την οποία ξεκίνησε."""
-        s = replace(self.spec, **changes)
+        s, auto, chosen = replace(self.spec, **changes), self.auto, self._chosen_kind
         if "kind" in changes:
-            self.auto, self._chosen_kind = False, True
+            auto, chosen = False, True
         elif "freq" in changes:
             if s.kind == PT and s.freq < AUDIBLE_MIN and not self._chosen_kind:
-                s, self.auto = replace(s, kind=AM, carrier=DEFAULT_CARRIER, depth=1.0), True
-            elif self.auto and s.freq >= AUDIBLE_MIN:
-                s, self.auto = replace(s, kind=PT), False
-        if s.clean() != self.spec:
+                s, auto = replace(s, kind=AM, carrier=DEFAULT_CARRIER, depth=1.0), True
+            elif auto and s.freq >= AUDIBLE_MIN:
+                s, auto = replace(s, kind=PT), False
+        if s.clean() == self.spec:
+            self.auto, self._chosen_kind = auto, chosen
+        elif self._may_change(s.clean()):
+            self.auto, self._chosen_kind = auto, chosen
             self._set(s)
 
     def make_audible(self):
@@ -326,6 +357,7 @@ class Controller(QObject):
             return
         self.export_result = ("", "")
         self.export_progress = 0.0
+        level_db = min(level_db, self.spec.ceiling())
         self.export = ExportJob(path, self.spec, minutes * 60, 10 ** (level_db / 20), bits, self)
         self.export.progress.connect(self._export_progress)
         self.export.finished.connect(self._export_done)

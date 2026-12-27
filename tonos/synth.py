@@ -13,10 +13,15 @@ from dataclasses import asdict, dataclass, fields, replace
 import numpy as np
 
 SAMPLE_RATE = 48_000
-FREQ_MIN, FREQ_MAX = 0.1, 1000.0
+FREQ_MIN, FREQ_MAX = 0.1, 22_000.0
+RATE_MAX = 1000.0             # ρυθμός διακροτήματος ή διαμόρφωσης: πιο πάνω δεν ακούγεται ως ρυθμός
 CARRIER_MIN, CARRIER_MAX = 20.0, 1000.0
+LOW_TONE = 150.0               # κάτω από εδώ τα μικρά ηχεία σχεδόν δεν αποδίδουν
 AUDIBLE_MIN = 20.0            # συμβατικό κάτω όριο ακοής για καθαρό τόνο
 DEFAULT_CARRIER = 250.0
+HIGH_TONE = 8000.0            # από εδώ και πάνω πολλοί δεν ακούν τον τόνο, ενώ αυτός παίζει
+VERY_HIGH_TONE = 16_000.0
+HIGH_CEILING, VERY_HIGH_CEILING = -18.0, -30.0      # dBFS, ανώτατη στάθμη που δεν ξεπερνά καμία ρύθμιση
 
 PT, BB, MB, AM, WN, PN = "PT", "BB", "MB", "AM", "WN", "PN"
 KINDS = (PT, BB, MB, AM, WN, PN)
@@ -50,7 +55,7 @@ class Spec:
         """Έγκυρο αντίγραφο, ό,τι κι αν περιέχει το αρχείο ρυθμίσεων."""
         return Spec(
             kind=self.kind if self.kind in KINDS else PT,
-            freq=_clamp(self.freq, FREQ_MIN, FREQ_MAX, 440.0),
+            freq=_clamp(self.freq, FREQ_MIN, RATE_MAX if self.kind in BEAT_KINDS else FREQ_MAX, 440.0),
             carrier=_clamp(self.carrier, CARRIER_MIN, CARRIER_MAX, DEFAULT_CARRIER),
             centered=bool(self.centered),
             depth=_clamp(self.depth, 0.05, 1.0, 1.0),
@@ -74,6 +79,34 @@ class Spec:
             low = max(low, CARRIER_MIN)
             return low, low + self.freq
         return self.carrier, self.carrier
+
+    def highest(self) -> float:
+        """Η υψηλότερη συχνότητα του σήματος, μαζί με την άνω πλευρική ζώνη της διαμόρφωσης. 0 για σκέτο θόρυβο."""
+        if self.kind in NOISE_KINDS:
+            return 0.0
+        return self.tones()[1] + (self.freq if self.kind == AM else 0.0)
+
+    def risk(self) -> int:
+        """Πόσο εύκολα παίζει δυνατά χωρίς να ακούγεται: 0 καθόλου, 1 από 8 kHz, 2 από 16 kHz ή κάτω από 20 Hz."""
+        if self.kind != PT:
+            return 0
+        return 2 if self.freq >= VERY_HIGH_TONE or self.freq < AUDIBLE_MIN else int(self.freq >= HIGH_TONE)
+
+    def low(self) -> bool:
+        """Ό,τι ακούγεται είναι κάτω από τα 150 Hz. Κρίνει ο τόνος που παίζει, όχι ο ρυθμός."""
+        return self.kind not in NOISE_KINDS and self.tones()[1] < LOW_TONE
+
+    def headphones(self) -> int:
+        """Ακουστικά: 2 απαραίτητα (διωτικό), 1 συνιστώνται (χαμηλός τόνος), 0 χωρίς επισήμανση."""
+        if self.kind == BB:
+            return 2
+        return int(self.low() and self.tones()[1] >= AUDIBLE_MIN)
+
+    def ceiling(self) -> float:
+        """Ανώτατη στάθμη σε dBFS για αυτόν τον ήχο."""
+        if self.kind != PT or self.freq < HIGH_TONE:
+            return 0.0
+        return HIGH_CEILING if self.freq < VERY_HIGH_TONE else VERY_HIGH_CEILING
 
     def weights(self) -> np.ndarray:
         w = np.zeros(6)
@@ -161,15 +194,10 @@ class Synth:
 
     def __init__(self, spec: Spec = Spec(), amplitude: float = 0.01, sample_rate: int = SAMPLE_RATE,
                  fade_in: float = FADE_IN, fade_out: float = FADE_OUT, seed=None):
-        self.sr = sample_rate
         self._spec = spec.clean()
         self._applied = self._spec
         self._amp = float(amplitude)
-        g = PARAM_GLIDE * sample_rate
-        self._freqs = _Glide(self._freq_vector(self._spec), g)
-        self._weights = _Glide(self._spec.weights(), g)
-        self._depth = _Glide(self._spec.depth, g)
-        self._volume = _Glide(self._amp, g)
+        self._setup(sample_rate)
         self._phase = np.zeros(3)             # χαμηλός τόνος, υψηλός τόνος, διαμόρφωση
         self._gate = False
         self._env = 0.0                       # θέση της περιβάλλουσας, 0..1
@@ -179,14 +207,43 @@ class Synth:
         self._timer_request = None
         self.timer_finished = False
         self._rng = np.random.default_rng(seed)
-        self._pink = _pink_table(sample_rate)
         self._pink_pos = int(self._rng.integers(self._pink.size))
         self.level = 0.0                      # κορυφή τελευταίου μπλοκ
         self.played = 0                       # δείγματα με ανοιχτή έξοδο, συνολικά
 
+    def _setup(self, sample_rate):
+        self.sr = sample_rate
+        s, g = self._spec, PARAM_GLIDE * sample_rate
+        self._freqs = _Glide([s.tones()[0], s.tones()[1], s.freq], g)
+        self._weights = _Glide(self._weight_vector(s), g)
+        self._depth = _Glide(s.depth, g)
+        self._volume = _Glide(self._amp, g)
+        self._pink = _pink_table(sample_rate)
+
+    def set_rate(self, sample_rate: int):
+        """Ρυθμός δειγματοληψίας της συσκευής. Μόνο με κλειστή έξοδο: κανένα νήμα δεν καλεί τότε τη render()."""
+        if sample_rate != self.sr:
+            self._setup(sample_rate)
+
+    def _fits(self, s: Spec):
+        # Πάνω από το μισό του ρυθμού δειγματοληψίας θα ακουγόταν άλλος, χαμηλότερος τόνος (αναδίπλωση).
+        return s.highest() < 0.499 * self.sr
+
+    @property
+    def too_high(self):
+        """Η έξοδος δεν μπορεί να αποδώσει τον τόνο: μένει σιωπηλός αντί να ακουστεί λάθος."""
+        return not self._fits(self._spec)
+
+    def _weight_vector(self, s: Spec):
+        w = s.weights()
+        if not self._fits(s):
+            w[:4] = 0
+        return w
+
     # -- έλεγχος (οποιοδήποτε νήμα) ------------------------------------------
-    @staticmethod
-    def _freq_vector(s: Spec):
+    def _freq_vector(self, s: Spec):
+        if not self._fits(s):
+            return self._freqs.target
         low, high = s.tones()
         return [low, high, s.freq]
 
@@ -234,7 +291,7 @@ class Synth:
             # Σε σιωπή οι νέες τιμές εφαρμόζονται αμέσως, χωρίς ολίσθηση στην επόμενη έναρξη.
             self._applied = spec
             self._freqs.jump(self._freq_vector(spec))
-            self._weights.jump(spec.weights())
+            self._weights.jump(self._weight_vector(spec))
             self._depth.jump(spec.depth)
             self._volume.jump(amp)
             self._phase[:] = 0
@@ -243,7 +300,7 @@ class Synth:
         if spec is not self._applied:
             self._applied = spec
             self._freqs.to(self._freq_vector(spec))
-            self._weights.to(spec.weights())
+            self._weights.to(self._weight_vector(spec))
             self._depth.to(spec.depth)
         self._volume.to(amp)
 

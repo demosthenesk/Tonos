@@ -39,6 +39,7 @@ QThread, QTimer, QUrl, Qt, Signal = QtCore.QThread, QtCore.QTimer, QtCore.QUrl, 
 
 QColor, QDesktopServices, QIcon, QKeySequence = QtGui.QColor, QtGui.QDesktopServices, QtGui.QIcon, QtGui.QKeySequence
 QPainter, QPen, QPixmap, QValidator = QtGui.QPainter, QtGui.QPen, QtGui.QPixmap, QtGui.QValidator
+QFont, QFontDatabase, QFontInfo, QFontMetrics = QtGui.QFont, QtGui.QFontDatabase, QtGui.QFontInfo, QtGui.QFontMetrics
 QSvgRenderer = QtSvg.QSvgRenderer
 
 QAbstractSpinBox, QApplication, QComboBox = QtWidgets.QAbstractSpinBox, QtWidgets.QApplication, QtWidgets.QComboBox

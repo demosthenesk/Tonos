@@ -6,6 +6,7 @@ _S = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" st
 PATHS = {
     "wave": '<path d="M2.5 12c1.6-8 3.2-8 4.8 0s3.2 8 4.7 0 3.2-8 4.8 0 3.1 8 4.7 0"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    "evidence": '<path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M9 14.5l2.2 2.2L15 12.8"/>',
     "star": '<path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.6l6.1-.8Z"/>',
     "download": '<path d="M12 3.5v11.5M7.5 11 12 15.5 16.5 11"/><path d="M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/>',
     "headphones": '<path d="M4 15v-2.5a8 8 0 0 1 16 0V15"/><rect x="3.2" y="14" width="4.3" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.3" height="6.5" rx="1.6"/>',

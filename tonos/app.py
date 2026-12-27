@@ -7,7 +7,7 @@ from tonos import APP_ID, APP_NAME, VERSION
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog=APP_ID, description=f"{APP_NAME} {VERSION}: acoustic frequencies 0.1-1000 Hz")
+    p = argparse.ArgumentParser(prog=APP_ID, description=f"{APP_NAME} {VERSION}: acoustic frequencies 0.1-22000 Hz")
     p.add_argument("--version", action="version", version=f"{APP_NAME} {VERSION}")
     p.add_argument("--null-audio", action="store_true", help="use a silent virtual output (for testing)")
     p.add_argument("--self-test", action="store_true",
@@ -20,7 +20,7 @@ def main(argv=None):
     from tonos.controller import Controller, Settings, can_save, old_settings, portable_dir
     from tonos.ui.main_window import MainWindow
     from tonos.ui.pages import Welcome, not_saved_text, offer_import, tell
-    from tonos.ui.style import stylesheet
+    from tonos.ui.style import load_fonts, stylesheet
 
     if sys.platform == "win32":
         # Δικό του εικονίδιο στη γραμμή εργασιών και όχι της Python.
@@ -32,6 +32,7 @@ def main(argv=None):
     app.setApplicationVersion(VERSION)
     app.setDesktopFileName(APP_ID)
     app.setStyle("Fusion")
+    load_fonts()
 
     settings = Settings()
     old = None if args.self_test else old_settings()

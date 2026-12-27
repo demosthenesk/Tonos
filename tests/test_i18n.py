@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from tonos import i18n, presets, texts
+from tonos.ui.style import CHARS
+from tonos import evidence, i18n, presets, texts
 from tonos.i18n import num, parse_number, set_language, system_language, tr
 from tonos.synth import KINDS, Spec
 
@@ -17,7 +18,7 @@ SRC = Path(__file__).resolve().parent.parent / "tonos"
 FILES = sorted(SRC.rglob("*.py"))
 GREEK = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff]")
 # κείμενα που είναι σωστά ίδια στις δύο γλώσσες ή σκόπιμα ελληνικά
-ALLOWED = {"Ελληνικά", "ς", "σ"}
+ALLOWED = {"Ελληνικά", "ς", "σ", CHARS}
 SAME_OK = re.compile(r"^[\d\s–.,\-HzA-Z]*$")
 
 
@@ -57,7 +58,7 @@ def test_source_strings(path):
             if (el[0] == " ", el[-1] == " ") != (en[0] == " ", en[-1] == " "):
                 problems.append(f"{n.lineno}: διαφορετικά κενά στα άκρα {pair}")
             covered |= {id(x) for a in n.args for x in ast.walk(a)}
-    if path.name != "presets.py":
+    if path.name not in ("presets.py", "evidence.py"):         # μόνο ζεύγη δεδομένων, ελέγχονται παρακάτω
         for n in ast.walk(tree):
             if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in covered and \
                     GREEK.search(n.value) and n.value not in ALLOWED:
@@ -66,6 +67,11 @@ def test_source_strings(path):
 
 
 def pairs():
+    for i, t in enumerate([*evidence.INTRO, evidence.COMBINED_INTRO, *(c[1] for c in evidence.COMBINED),
+                           *(t for u in evidence.USES_INFO for t in u)]):
+        yield f"evidence {i}", t
+    for g, (title, wrong, _, example, _) in evidence.GRADE_INFO.items():
+        yield from ((f"grade {g} title", title), (f"grade {g} not", wrong), (f"grade {g} example", example))
     for g, t in presets.GRADES.items():
         yield f"grade {g}", t
     for e in presets.all_entries():
@@ -104,8 +110,8 @@ def test_generated_texts_have_no_greek_in_english():
             assert not GREEK.search(t)
     for e in presets.INFO_ENTRIES:
         assert not GREEK.search(e.title() + e.grade_text)
-    for t in (*texts.safety_points(), *(texts.advice(s, False)[0] for s in (
-            Spec("PT", 5), Spec("AM", 1000), Spec("BB", 100, 30, True), Spec("BB", 200)))):
+    for t in (*texts.safety_points(), texts.high_tone_question(), texts.out_of_reach(32000), *(texts.advice(s, False)[0] for s in (
+            Spec("PT", 5), Spec("AM", 1000), Spec("BB", 100, 30, True), Spec("BB", 200), Spec("PT", 9000), Spec("PT", 20000)))):
         assert not GREEK.search(t)
 
 

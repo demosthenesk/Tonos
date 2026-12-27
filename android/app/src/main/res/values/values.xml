@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name" translatable="false">Tonos</string>
+    <style name="Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dark_bg</item>
+        <item name="android:colorBackground">#1c2027</item>
+        <item name="android:colorAccent">#2fd38a</item>
+        <item name="android:textColorPrimary">#e6eaef</item>
+    </style>
+    <style name="Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/light_bg</item>
+        <item name="android:colorAccent">#16a56b</item>
+        <item name="android:textColorPrimary">#16202b</item>
+    </style>
+    <color name="dark_bg">#14171c</color>
+    <color name="light_bg">#f3f5f8</color>
+</resources>

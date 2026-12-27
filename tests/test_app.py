@@ -180,8 +180,10 @@ def type_into(spin, text):
 
 
 @pytest.mark.parametrize("lang", ["el", "en"])
-@pytest.mark.parametrize("text,value", [("7,83", 7.83), ("7.83", 7.83), ("0,1", 0.1), ("0.05", 0.1), ("5000", 1000),
-                                        ("1.000", 1000), ("1,000", 1000), ("528", 528), ("432.125", 432.125)])
+@pytest.mark.parametrize("text,value", [("7,83", 7.83), ("7.83", 7.83), ("0,1", 0.1), ("0.05", 0.1), ("5000", 5000),
+                                        ("1.000", 1000), ("1,000", 1000), ("528", 528), ("432.125", 432.125),
+                                        ("12.500", 12500), ("12,500", 12500), ("22.000", 22000), ("99999", 22000),
+                                        ("1.414", 1.414), ("12500,5", 12500.5)])
 def test_custom_field_accepts_both_separators(win, ctl, lang, text, value):
     i18n.set_language(lang)
     win.build()
@@ -475,3 +477,129 @@ def test_closing_during_the_import_question_asks_again_next_time(app, portable, 
     monkeypatch.setattr(pages, "ask", lambda *a, **k: None)
     assert not pages.offer_import(Settings(), controller.old_settings())
     assert controller.old_settings() == {"language": "en"}
+
+
+# -- υψηλές συχνότητες
+def test_every_catalogue_tone_above_1000_is_present():
+    tones = {p.spec.freq for p in PRESETS if p.spec.kind == PT and p.spec.freq > 1000}
+    assert tones == {1250, 1414, 1600, 2000, 2500, 2828, 3000, 3150, 3200, 4000, 5000, 5657, 6000, 6300, 6400, 8000,
+                     9000, 10000, 11200, 12000, 12500, 14000, 15000, 16000, 17000, 18000, 19000, 20000, 21000, 22000}
+    assert sum(e.sort > 1000 for e in presets.INFO_ENTRIES) == 9
+
+
+def test_beat_rate_field_stops_at_1000(win, ctl):
+    ctl.load("cat", "bb-16-340")
+    field = win.pages["player"].freq
+    type_into(field, "5000")
+    assert ctl.spec.freq == 1000 and ctl.spec.kind == BB
+    type_into(field, "12.500")                # εδώ δεν μπορεί να σημαίνει 12500
+    assert ctl.spec.freq == 12.5
+
+
+def test_high_value_after_an_automatic_beat_is_a_tone(win, ctl):
+    field = win.pages["player"].freq
+    type_into(field, "7,83")
+    assert ctl.auto
+    type_into(field, "9000")
+    assert (ctl.spec.kind, ctl.spec.freq, ctl.auto) == (PT, 9000, False)
+
+
+def test_level_limit_cannot_be_bypassed(ctl):
+    ctl.set_ceiling(-6)
+    ctl.set_volume(100)
+    assert ctl.level_db == pytest.approx(-6)
+    for freq, limit in ((8000, -18), (15999, -18), (16000, -30), (22000, -30)):
+        ctl.edit(freq=freq)
+        ctl.set_volume(100)
+        assert ctl.level_db == pytest.approx(limit)
+        assert ctl.synth._amp == ctl.amplitude
+
+
+@pytest.mark.parametrize("silent,audible", [(18000, 440), (18000, 9000), (9000, 3000)])
+def test_leaving_an_inaudible_tone_resets_the_volume(win, ctl, silent, audible):
+    ctl.edit(freq=silent)
+    ctl.set_volume(100)
+    ctl.edit(freq=audible)
+    page = win.pages["player"]
+    assert ctl.volume == 20 and page.volume.value() == 20 and "20%" in page.volume_warn.text()
+    assert ctl.synth._amp == ctl.amplitude < 0.011
+    ctl.set_volume(30)
+    assert "20%" not in page.volume_warn.text()
+    ctl.edit(freq=audible + 1)
+    assert ctl.volume == 30
+
+
+def test_first_high_tone_asks_once(ctl):
+    asked, answer = [], [False]
+    ctl.confirm_high = lambda: asked.append(1) or answer[0]
+    ctl.edit(freq=12000)
+    ctl.play()
+    assert ctl.state == "stopped" and len(asked) == 1
+    ctl.edit(freq=440)
+    ctl.play()
+    ctl.edit(freq=12000)
+    assert ctl.spec.freq == 440 and ctl.state == "playing" and len(asked) == 2      # συνεχίζει ό,τι έπαιζε
+    ctl.load("cat", "pt-12000")
+    assert ctl.spec.freq == 440 and len(asked) == 3
+    answer[0] = True
+    ctl.load("cat", "pt-12000")
+    ctl.edit(freq=17000)
+    assert ctl.spec.freq == 17000 and len(asked) == 4 and Settings().get("high_tone_ok") is True
+
+
+def test_refused_high_tone_returns_the_field(win, ctl):
+    ctl.play()
+    ctl.confirm_high = lambda: False
+    type_into(win.pages["player"].freq, "12000")
+    assert ctl.spec.freq == 440 and win.pages["player"].freq.value() == 440
+
+
+def test_wav_of_a_high_tone_keeps_the_limit(ctl):
+    ctl.edit(freq=18000)
+    ctl.start_export("/δεν/υπάρχει/x.wav", 1, -12, 24)
+    amplitude = ctl.export.args[2]
+    while ctl.export:
+        wait(20)
+    assert amplitude == pytest.approx(10 ** (-30 / 20))
+
+
+def test_output_uses_the_rate_of_the_device(win, ctl, monkeypatch):
+    from tonos import output
+    monkeypatch.setattr(output, "native_rate", lambda dev: 32000)
+    ctl.settings.set("high_tone_ok", True)
+    ctl.edit(freq=17000)
+    ctl.play()
+    page = win.pages["player"]
+    wait(400)
+    assert ctl.synth.sr == 32000 and ctl.synth.too_high and ctl.synth.level == 0
+    assert "32000 Hz" in page.advice.text() and "Παίζει" not in page.state_label.text()
+    ctl.edit(freq=1000)
+    wait(2000)
+    assert not ctl.synth.too_high and ctl.synth.level > 0 and "32000" not in page.advice.text()
+
+
+def test_catalogue_bands_and_thousands(win):
+    p = win.pages["catalogue"]
+    p.search.setText("12.500")
+    assert [p.entries[p.list.item(i).data(Qt.UserRole)].id for i in range(p.list.count())] == ["pt-12500"]
+    p.search.setText("")
+    seen = set()
+    for i in range(1, p.band.count()):
+        p.band.setCurrentIndex(i)
+        p.fill()
+        assert p.list.count()
+        seen |= {p.entries[p.list.item(k).data(Qt.UserRole)].id for k in range(p.list.count())}
+    assert len(seen) == len(p.entries)
+
+
+def test_settings_of_1_0_3_open(app, tmp_path):
+    p = tmp_path / "settings.json"
+    spec = {"kind": "BB", "freq": 6.0, "carrier": 250.0, "centered": False, "depth": 1.0, "noise": "none",
+            "noise_level": 0.3}
+    p.write_text(json.dumps({"language": "el", "theme": "light", "welcome_done": True, "ceiling_db": -18,
+                             "timer_minutes": 30, "last_spec": spec, "user_presets": [{"name": "α", "spec": spec}]}),
+                 encoding="utf-8")
+    c = Controller(Settings(p), null_audio=True)
+    w = MainWindow(c)
+    assert c.spec == c.user_spec("α") == Spec(BB, 6) and (c.ceiling, c.minutes) == (-18, 30)
+    w.close()

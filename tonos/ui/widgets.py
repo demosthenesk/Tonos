@@ -1,4 +1,6 @@
 """Επαναχρησιμοποιήσιμα στοιχεία. Προσαρμογή από το Linux Defender (GPL-2.0)."""
+import re
+
 import numpy as np
 from tonos.qt import (QAbstractSpinBox, QColor, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QPainter,
                       QPen, QPointF, QPushButton, QRect, QSizePolicy, QSlider, QSpinBox, QStyle,
@@ -54,8 +56,9 @@ class NumberSpin(_NoWheel, QDoubleSpinBox):
 
     def valueFromText(self, text):
         t = self._strip(text).strip()
-        if t in ("1.000", "1,000"):          # χίλια με διαχωριστικό: κανείς δεν γράφει έτσι το 1
-            return 1000.0
+        # «12.500» ή «1,000»: διαχωριστικό χιλιάδων. Κανείς δεν γράφει έτσι το 12,5, ούτε το ίδιο το πεδίο.
+        if re.match(r"[1-9]\d?[.,]\d\d0$", t) and int(re.sub(r"\D", "", t)) <= self.maximum():
+            return float(re.sub(r"\D", "", t))
         try:
             return parse_number(t)
         except ValueError:
@@ -73,7 +76,8 @@ class NumberSpin(_NoWheel, QDoubleSpinBox):
 
     def stepBy(self, steps):
         v = self.value()
-        self.setValue(round(v + steps * (0.1 if v + steps * 0.1 < 20 else 1), 3))
+        step = 0.1 if v + steps * 0.1 < 20 else 1 if v + steps < 1000 else 10 if v + steps * 10 < 10_000 else 100
+        self.setValue(round(v + steps * step, 3))
         self.selectAll()
 
 
@@ -188,7 +192,7 @@ def fit_field(sb):
     from tonos.ui.style import SPIN_BUTTON_W
     texts = [sb.prefix() + sb.textFromValue(v) + sb.suffix() for v in (sb.minimum(), sb.maximum(), sb.value())]
     if isinstance(sb, NumberSpin):
-        texts.append("8888,888" + sb.suffix())
+        texts.append("88888,888" + sb.suffix())
     if sb.specialValueText():
         texts.append(sb.specialValueText())
     sb.ensurePolished()

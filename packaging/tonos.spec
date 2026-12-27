@@ -13,7 +13,7 @@ try:
 except ImportError:
     qt, other = "PySide2", ["PySide6", "shiboken6"]
 
-datas, binaries = [(str(src / "LICENSE"), ".")], []
+datas, binaries = [(str(src / "LICENSE"), "."), (str(src / "tonos/fonts/*"), "fonts")], []
 if windows:
     sys.path.insert(0, str(src))
     from tonos.ui import style

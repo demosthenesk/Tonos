@@ -15,7 +15,7 @@ portaudio = os.path.join(list(_sounddevice_data.__path__)[0], "portaudio-binarie
 python = os.path.dirname(sys.executable)
 
 a = Analysis(["launch.py"], pathex=[app],
-             datas=[("LICENSE", "."), (str(style.ASSETS / "*.svg"), "theme")],
+             datas=[("LICENSE", "."), ("tonos/fonts/*", "fonts"), (str(style.ASSETS / "*.svg"), "theme")],
              binaries=[(portaudio, "_sounddevice_data/portaudio-binaries"),
                        (os.path.join(python, "msvcp100.dll"), "."), (os.path.join(python, "msvcr100.dll"), ".")],
              hiddenimports=["_cffi_backend", "_sounddevice", "_sounddevice_data", "PySide.QtXml"],

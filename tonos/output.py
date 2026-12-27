@@ -31,6 +31,15 @@ def list_devices() -> list[str]:
         return []
 
 
+def native_rate(dev) -> int:
+    """Ο ρυθμός στον οποίο δουλεύει η ίδια η συσκευή, ή ο συνηθισμένος αν δεν είναι γνωστός."""
+    try:
+        rate = int(dev._device.playback.internalSampleRate)
+    except (AttributeError, TypeError, ValueError):
+        return SAMPLE_RATE
+    return rate if 8000 <= rate <= 384_000 else SAMPLE_RATE
+
+
 class Output:
     """Συνδέει ένα Synth με την κάρτα ήχου. Με null=True δεν ακούγεται τίποτε (δοκιμές)."""
 
@@ -72,10 +81,15 @@ class Output:
                                          "Ρυθμίσεις.",
                                          f"The device “{device_name}” is not connected. Choose another output in "
                                          "Settings."))
-            dev = miniaudio.PlaybackDevice(output_format=miniaudio.SampleFormat.FLOAT32, nchannels=2,
-                                           sample_rate=self.synth.sr, buffersize_msec=self.PERIOD_MS, device_id=dev_id,
-                                           callback_periods=self.PERIODS,
-                                           backends=backends, app_name=APP_NAME)
+            dev = self._device(SAMPLE_RATE, dev_id, backends)
+            rate = native_rate(dev)
+            if rate != SAMPLE_RATE:
+                # Η μετατροπή ρυθμού της miniaudio αφήνει ακουστά είδωλα στους υψηλούς τόνους (στα 44,1 kHz ένας τόνος
+                # 16 kHz βγάζει και 12,1 kHz στα −15 dB). Ο ήχος συντίθεται κατευθείαν στον ρυθμό της συσκευής.
+                dev.close()
+                dev = None
+                dev = self._device(rate, dev_id, backends)
+            self.synth.set_rate(rate)
             if dev.backend.lower() == "null" and not self.null:
                 raise OutputError(tr("Δεν βρέθηκε καμία έξοδος ήχου στον υπολογιστή.",
                                      "No audio output was found on this computer."))
@@ -90,6 +104,11 @@ class Output:
                 raise
             raise OutputError(tr(f"Η έξοδος ήχου δεν άνοιξε: {e}", f"The audio output could not be opened: {e}")) from e
         self._dev = dev
+
+    def _device(self, rate, dev_id, backends):
+        return miniaudio.PlaybackDevice(output_format=miniaudio.SampleFormat.FLOAT32, nchannels=2, sample_rate=rate,
+                                        buffersize_msec=self.PERIOD_MS, device_id=dev_id,
+                                        callback_periods=self.PERIODS, backends=backends, app_name=APP_NAME)
 
     def _stream(self):
         out = b""

@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+.kotlin/
+*.apk
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pk8
+*.pem
+signing.properties
+keystore.properties
+password.txt
+android-signing/

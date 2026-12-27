@@ -18,8 +18,7 @@ CHANGES = {
     "tonos/ui/icons.py": [                                                       # η Qt 4 δεν έχει devicePixelRatio
         ("scale: float = 2.0", "scale: float = 1.0"), ("    px.setDevicePixelRatio(scale)\n", ""),
         ("_render_app(size * 2)", "_render_app(size)"), ("    px.setDevicePixelRatio(2)\n", "")],
-    "tonos/ui/style.py": [('"Inter", "Segoe UI",', '"Segoe UI", "Tahoma",'),
-                          (" letter-spacing: .5px;", "")],
+    "tonos/ui/style.py": [(" letter-spacing: .5px;", "")],
 }
 
 
@@ -128,6 +127,7 @@ def main(src, out):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(convert(text), encoding="utf-8")
     shutil.copy(here / "qt.py", out / "tonos/qt.py")
+    shutil.copytree(src / "tonos/fonts", out / "tonos/fonts")
     for f in ("tonos_xp.py", "miniaudio.py", "dataclasses.py"):
         shutil.copy(here / f, out / f)
 

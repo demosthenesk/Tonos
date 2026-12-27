@@ -78,7 +78,8 @@ QLocale, QObject, QPointF, QRect = QtCore.QLocale, QtCore.QObject, QtCore.QPoint
 QSize, QThread, QTimer, QUrl = QtCore.QSize, QtCore.QThread, QtCore.QTimer, QtCore.QUrl
 Qt, Signal = QtCore.Qt, QtCore.Signal
 QSvgRenderer = QtSvg.QSvgRenderer
-for _name in ("QColor QDesktopServices QIcon QKeySequence QPainter QPen QPixmap QValidator QShortcut QAbstractSpinBox "
+for _name in ("QColor QDesktopServices QFont QFontDatabase QFontInfo QFontMetrics QIcon QKeySequence QPainter QPen "
+              "QPixmap QValidator QShortcut QAbstractSpinBox "
               "QComboBox QDialog QDoubleSpinBox QFileDialog QFrame QGridLayout QHBoxLayout QLabel QLineEdit QListWidget "
               "QListWidgetItem QMainWindow QMessageBox QProgressBar QPushButton QScrollArea QSizePolicy QSlider QSpinBox "
               "QStackedWidget QStyle QStyleOptionSpinBox QVBoxLayout QWidget").split():

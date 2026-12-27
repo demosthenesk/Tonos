@@ -9,3 +9,15 @@ dist/
 *.exe
 *.AppImage
 Tonos-data/
+*.p12
+*.pfx
+*.pk8
+*.pem
+signing.properties
+keystore.properties
+password.txt
+android-signing/
+*.jks
+*.keystore
+*.apk
+*.apk.idsig

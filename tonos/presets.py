@@ -1,4 +1,4 @@
-"""Προεπιλογές από τον «Κατάλογο ακουστικών συχνοτήτων 0,1–1.000 Hz» (26/12/2026).
+"""Προεπιλογές από τον «Κατάλογο ακουστικών συχνοτήτων 0,1–22.000 Hz» (27/12/2026).
 
 Κάθε κείμενο είναι ζεύγος (ελληνικά, αγγλικά). Οι τίτλοι των πηγών μένουν στην αρχική τους γλώσσα.
 Το carrier δηλώνει από πού προέρχεται ο φορέας: "source" (τον δίνει η μελέτη), "app" (επιλογή του προγράμματος)
@@ -7,7 +7,7 @@
 from dataclasses import dataclass, field
 
 from tonos.i18n import hz, tr
-from tonos.synth import AM, BB, MB, PT, Spec
+from tonos.synth import AM, BB, MB, PN, PT, WN, Spec
 
 GRADES = {
     "A": ("Καθιερωμένη μέτρηση ή ισχυρά τεκμηριωμένο φυσικό ή νευροφυσιολογικό φαινόμενο. Δεν σημαίνει θεραπευτική "
@@ -69,6 +69,9 @@ SOURCES = {
          "Activity. Time and Mind.", "https://doi.org/10.2752/175169608783489099"),
     19: ("Monroe Institute. The History of Sound at the Monroe Institute.",
          "https://www.monroeinstitute.org/pages/the-history-of-sound-at-the-monroe-institute"),
+    20: ("Atwater, F.H. (1997). Accessing Anomalous States of Consciousness with a Binaural Beat Technology. Journal of "
+         "Scientific Exploration 11(3), 263–274.",
+         "https://hemi-sync.com/research-papers/accessing-anomalous-states-of-consciousness-with-a-binaural-beat-technology/"),
     21: ("Ingendoh, Posny & Heine (2023). Binaural beats to entrain the brain? PLOS ONE.",
          "https://doi.org/10.1371/journal.pone.0286023"),
     22: ("Psi Encyclopedia, Society for Psychical Research. Ganzfeld ESP.",
@@ -83,9 +86,85 @@ SOURCES = {
          "Young Adults. Brain and Behavior.", "https://doi.org/10.1002/brb3.71452"),
     28: ("Akimoto et al. (2018). Effect of 528 Hz Music on the Endocrine System and Autonomic Nervous System. Health.",
          "https://doi.org/10.4236/health.2018.109088"),
+    29: ("Garcia-Argibay, Santed & Reales (2019). Efficacy of binaural auditory beats in cognition, anxiety, and pain "
+         "perception: a meta-analysis. Psychological Research.",
+         "https://doi.org/10.1007/s00426-018-1066-8"),
     30: ("World Health Organization. Deafness and hearing loss: Safe listening.",
          "https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening"),
+    31: ("Human Primary Auditory Cortex Follows the Shape of Heschl's Gyrus (2011). Journal of Neuroscience.",
+         "https://pmc.ncbi.nlm.nih.gov/articles/PMC6623669/"),
+    32: ("ASHA. Hearing Loss in Adults — frequency-specific ABR and ASSR.",
+         "https://www.asha.org/practice-portal/clinical-topics/hearing-loss/"),
+    33: ("Beattie & Rochverger (2001). Normative behavioral thresholds for short tone-bursts. Journal of the "
+         "American Academy of Audiology.",
+         "https://pubmed.ncbi.nlm.nih.gov/11699816/"),
+    34: ("ISO 226:2023. Acoustics — Normal equal-loudness-level contours (20–12500 Hz).",
+         "https://www.iso.org/standard/83117.html"),
+    35: ("Tonotopic organization of human auditory cortex (2010). NeuroImage.",
+         "https://www.sciencedirect.com/science/article/pii/S1053811910000686"),
+    36: ("Kumar, Forster, Bailey & Griffiths (2008). Mapping unpleasantness of sounds to their auditory "
+         "representation. JASA.",
+         "https://doi.org/10.1121/1.3006380"),
+    37: ("Kumar et al. (2012). Features versus feelings: dissociable representations of the acoustic features and "
+         "valence of aversive sounds. Journal of Neuroscience.",
+         "https://doi.org/10.1523/JNEUROSCI.1759-12.2012"),
+    38: ("Guidelines for Diagnosing and Quantifying Noise-Induced Hearing Loss (2022). Trends in Hearing.",
+         "https://doi.org/10.1177/23312165221093156"),
+    39: ("The Significance of Audiometric Notching in Individuals With a History of Noise Exposure: A Systematic "
+         "Review (2021). Ear and Hearing.",
+         "https://pubmed.ncbi.nlm.nih.gov/33908409/"),
+    40: ("S3 Guideline: Chronic Tinnitus (2022).",
+         "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581878/"),
+    41: ("VA/DoD Clinical Practice Guideline for Tinnitus (2024). Recommendation 13.",
+         "https://www.healthquality.va.gov/guidelines/CD/tinnitus/VADOD-CPG-Tinnitus-Full-CPG-2024_Final_508.pdf"),
+    42: ("Motlagh Zadeh et al. (2019). Extended high-frequency hearing enhances speech perception in noise. PNAS.",
+         "https://doi.org/10.1073/pnas.1903315116"),
+    43: ("Monson & Caravello (2019). The maximum audible low-pass cutoff frequency for speech. JASA.",
+         "https://doi.org/10.1121/1.5140032"),
+    44: ("Extended high-frequency audiometry: hearing thresholds in adults (2022/2023).",
+         "https://pubmed.ncbi.nlm.nih.gov/35763083/"),
+    45: ("Normative Data of Extended High Frequency Audiometry in Normal Hearing Subjects with Different Aged Groups "
+         "(2024). Audiology Research.",
+         "https://www.mdpi.com/2039-4349/14/6/89"),
+    46: ("Sakamoto et al. (1998). Average thresholds in the 8 to 20 kHz range in young adults. Scandinavian "
+         "Audiology.",
+         "https://doi.org/10.1080/010503998422674"),
+    47: ("Fletcher et al. (2018). Effects of very high-frequency sound and ultrasound on humans. Part I: Adverse "
+         "symptoms after exposure to audible very-high frequency sound. JASA.",
+         "https://doi.org/10.1121/1.5063819"),
+    48: ("Ashihara (2007). Hearing thresholds for pure tones above 16 kHz. JASA.",
+         "https://doi.org/10.1121/1.2761883"),
+    49: ("Fletcher et al. (2018). Effects of very high-frequency sound and ultrasound on humans. Part II: A "
+         "double-blind randomized provocation study of inaudible 20-kHz ultrasound. JASA.",
+         "https://pubmed.ncbi.nlm.nih.gov/30404504/"),
+    50: ("Leighton (2016). Are some people suffering as a result of increasing mass exposure of the public to "
+         "ultrasound in air? Proceedings of the Royal Society A.",
+         "https://pubmed.ncbi.nlm.nih.gov/26997897/"),
+    51: ("Oohashi et al. (2000). Inaudible High-Frequency Sounds Affect Brain Activity: Hypersonic Effect. Journal "
+         "of Neurophysiology.",
+         "https://doi.org/10.1152/jn.2000.83.6.3548"),
+    52: ("High-frequency sound components of high-resolution audio are not detected in auditory sensory memory "
+         "(2020).",
+         "https://pmc.ncbi.nlm.nih.gov/articles/PMC7730382/"),
+    53: ("Arnal et al. (2015). Human Screams Occupy a Privileged Niche in the Communication Soundscape. Current "
+         "Biology.",
+         "https://doi.org/10.1016/j.cub.2015.06.043"),
+    54: ("Cancer Research UK. Rife machines.",
+         "https://www.cancerresearchuk.org/about-cancer/treatment/complementary-alternative-therapies/"
+         "individual-therapies/rife-machine-and-cancer"),
+    55: ("Chakraborty (2021). Approach to Spiritual Energy: An Analytical Model. International Journal for Research in "
+         "Applied Science and Engineering Technology, 9(4), 1398–1409.",
+         "https://doi.org/10.22214/ijraset.2021.33967"),
+    56: ("BetterSleep (2022). Solfeggio Frequencies and Chakras. Company web page, not a study.",
+         "https://www.bettersleep.com/blog/solfeggio-frequencies-and-chakras"),
 }
+# Οι [1]–[54] είναι του καταλόγου. Οι υπόλοιπες προστέθηκαν για τα τσάκρα.
+SOURCES_NOTE = (
+    "Οι [1] έως [54] είναι του καταλόγου. Οι [55] και [56] προστέθηκαν στο πρόγραμμα για τα τσάκρα και δεν υπάρχουν στον "
+    "κατάλογο. Η [55] είναι θεωρητικό μοντέλο χωρίς μετρήσεις σε ανθρώπους. Η [56] είναι σελίδα εταιρείας.",
+    "Sources [1] to [54] come from the catalogue. Sources [55] and [56] were added to the program for the chakras and are "
+    "not in the catalogue. Source [55] is a theoretical model with no measurements in people. Source [56] is a company's "
+    "web page.")
 
 # Ευρέως διαδεδομένοι ισχυρισμοί: καταγράφονται ως ισχυρισμοί, με σταθερή επισήμανση.
 SOLFEGGIO = (
@@ -116,6 +195,15 @@ REEDIJK = (
     "προγράμματος.",
     "In the study: left {} Hz, right {} Hz, with white noise, 3 minutes. The noise level is a choice made by the "
     "program.")
+
+PULSES = (
+    "Στη μελέτη ο τόνος ακουγόταν σε σύντομους παλμούς. Εδώ παίζει συνεχόμενα.",
+    "In the study the tone was heard in short pulses. Here it plays continuously.")
+MULTITONE = (
+    "Στη μελέτη ακουγόταν ζώνη πολλών τόνων γύρω από αυτή την τιμή. Ο καθαρός τόνος που παίζει εδώ δεν είναι το ίδιο "
+    "ερέθισμα.",
+    "In the study a band of many tones around this value was heard. The pure tone played here is not the same "
+    "stimulus.")
 
 
 def _fmt(pair, *a):
@@ -410,11 +498,11 @@ PRESETS = [
             "Carrier in a study of several rhythms. It was not a therapeutic target."), (8,)),
     Preset("pt-396", Spec(PT, 396), ("D",),
            ("Δεν εντοπίστηκε επαρκής ειδική νευρολογική μελέτη.",
-            "No sufficient specific neurological study was found."), (23,),
+            "No sufficient specific neurological study was found."), (23, 55),
            claim=("Ισχυρισμός Solfeggio: μείωση φόβου, «απελευθέρωση από αρνητικότητα».",
                   "Solfeggio claim: less fear, “release from negativity”."), note=SOLFEGGIO),
     Preset("pt-417", Spec(PT, 417), ("D",),
-           ("Δεν εντοπίστηκε επαρκής ειδική μελέτη.", "No sufficient specific study was found."), (23,),
+           ("Δεν εντοπίστηκε επαρκής ειδική μελέτη.", "No sufficient specific study was found."), (23, 55),
            claim=("Ισχυρισμός Solfeggio: υπέρβαση αρνητικών εμπειριών, «ενεργειακός καθαρισμός».",
                   "Solfeggio claim: overcoming negative experiences, “energetic cleansing”."), note=SOLFEGGIO),
     Preset("pt-432", Spec(PT, 432), ("C", "N"),
@@ -442,33 +530,233 @@ PRESETS = [
             "αναγέννηση νευρώνων ή DNA.",
             "Pilot study of 9 people: changes in cortisol, oxytocin and autonomic measures. In 162 students, higher "
             "salivary BDNF and CREB than with silence, with no difference in the Stroop test. It does not demonstrate "
-            "regeneration of neurons or DNA."), (23, 27, 28),
+            "regeneration of neurons or DNA."), (23, 27, 28, 55),
            claim=("«Συχνότητα αγάπης» και αποκατάσταση DNA: ισχυρισμοί χωρίς κλινική επιβεβαίωση.",
                   "“Love frequency” and DNA repair: claims without clinical confirmation."), note=MUSIC, studied="MT",
            grade_note=("D για τα μεταφυσικά", "D for metaphysical claims")),
     Preset("pt-639", Spec(PT, 639), ("D",),
-           ("Δεν εντοπίστηκε επαρκής ειδική μελέτη.", "No sufficient specific study was found."), (23,),
+           ("Δεν εντοπίστηκε επαρκής ειδική μελέτη.", "No sufficient specific study was found."), (23, 55),
            claim=("Ισχυρισμός Solfeggio: βελτίωση σχέσεων, αγάπη, συμπόνια.",
                   "Solfeggio claim: better relationships, love, compassion."), note=SOLFEGGIO),
     Preset("pt-741", Spec(PT, 741), ("D",),
            ("Δεν τεκμηριώνεται αποτοξίνωση του οργανισμού. Δεν εντοπίστηκε ειδική μελέτη.",
-            "Detoxification of the body is not documented. No specific study was found."), (23,),
+            "Detoxification of the body is not documented. No specific study was found."), (23, 55),
            claim=("Ισχυρισμός Solfeggio: «ενεργειακός καθαρισμός».", "Solfeggio claim: “energetic cleansing”."),
            note=SOLFEGGIO),
     Preset("pt-852", Spec(PT, 852), ("D",),
-           ("Δεν τεκμηριώνεται ειδική επίδραση.", "No specific effect is documented."), (23,),
+           ("Δεν τεκμηριώνεται ειδική επίδραση.", "No specific effect is documented."), (23, 55),
            claim=("Ισχυρισμός Solfeggio: αυξημένη διαίσθηση, «πνευματική αφύπνιση».",
                   "Solfeggio claim: heightened intuition, “spiritual awakening”."), note=SOLFEGGIO),
     Preset("pt-963", Spec(PT, 963), ("D",),
            ("Δεν τεκμηριώνεται ειδική ενεργοποίηση της επίφυσης. Δεν εντοπίστηκε ειδική μελέτη.",
-            "Specific activation of the pineal gland is not documented. No specific study was found."), (23,),
+            "Specific activation of the pineal gland is not documented. No specific study was found."), (23, 55, 56),
            claim=("Ισχυρισμός Solfeggio: επαφή με τον «ανώτερο εαυτό», ενότητα.",
                   "Solfeggio claim: contact with the “higher self”, unity."), note=SOLFEGGIO),
     Preset("pt-1000", Spec(PT, 1000), ("A",),
            ("Καθιερωμένη συχνότητα ακοομετρίας, χρήσιμη και ως φορέας ASSR. Δεν αποδεικνύεται ειδική χαλάρωση ή "
             "συγκέντρωση.",
             "Established audiometric frequency, also usable as an ASSR carrier. No specific relaxation or concentration "
-            "effect is demonstrated."), (14, 24), grade_note=("μέτρηση", "measurement")),
+            "effect is demonstrated."), (14, 24, 32, 33), grade_note=("μέτρηση", "measurement")),
+
+    # -- πάνω από 1.000 Hz
+    Preset("pt-1250", Spec(PT, 1250), ("A",),
+           ("Ανήκει στη σειρά συχνοτήτων των καμπυλών ίσης ακουστότητας ISO 226. Το πόσο δυνατός ακούγεται εξαρτάται "
+            "από τη στάθμη και από το άτομο.",
+            "One of the frequencies in the ISO 226 equal-loudness contours. How loud it sounds depends on the level "
+            "and on the person."),
+           (34,),
+           grade_note=("ακουστική", "acoustics")),
+    Preset("pt-1414", Spec(PT, 1414), ("B",),
+           ("Τόνος σε παλμούς που χρησιμοποιήθηκε στη χαρτογράφηση του ακουστικού φλοιού με fMRI. Δεν εξετάστηκε "
+            "ψυχολογική επίδραση.",
+            "Pulsed tone used for mapping the auditory cortex with fMRI. No psychological effect was examined."),
+           (31,), note=PULSES,
+           grade_note=("φυσιολογική μέτρηση", "physiological measurement")),
+    Preset("pt-1600", Spec(PT, 1600), ("B",),
+           ("Κέντρο ζώνης σε μελέτη τονότοπης οργάνωσης του ακουστικού φλοιού με fMRI. Δεν εξετάστηκε ψυχολογική ή "
+            "θεραπευτική επίδραση.",
+            "Centre of a band in an fMRI study of the tonotopic organisation of the auditory cortex. No "
+            "psychological or therapeutic effect was examined."),
+           (35,), note=MULTITONE, studied="MTB",
+           grade_note=("φυσιολογική μέτρηση", "physiological measurement")),
+    Preset("pt-2000", Spec(PT, 2000), ("A",),
+           ("Συχνότητα της συμβατικής ακοομετρίας. Σύντομοι τόνοι χρησιμοποιούνται και σε εξετάσεις ABR. Δεν "
+            "αποδείχθηκε ειδική δράση στη συγκέντρωση.",
+            "Conventional audiometry frequency. Short tone bursts are also used in ABR tests. No specific effect on "
+            "concentration was demonstrated."),
+           (24, 32, 33),
+           grade_note=("διαγνωστική μέτρηση", "diagnostic measurement")),
+    Preset("pt-2500", Spec(PT, 2500), ("A",),
+           ("Ανήκει στη σειρά συχνοτήτων των καμπυλών ίσης ακουστότητας ISO 226. Το πόσο δυνατός ακούγεται εξαρτάται "
+            "από τη στάθμη και από το άτομο.",
+            "One of the frequencies in the ISO 226 equal-loudness contours. How loud it sounds depends on the level "
+            "and on the person."),
+           (34,),
+           grade_note=("ακουστική", "acoustics")),
+    Preset("pt-2828", Spec(PT, 2828), ("B",),
+           ("Τόνος σε παλμούς που χρησιμοποιήθηκε στη χαρτογράφηση του ακουστικού φλοιού με fMRI. Δεν εξετάστηκε "
+            "ψυχολογική επίδραση.",
+            "Pulsed tone used for mapping the auditory cortex with fMRI. No psychological effect was examined."),
+           (31,), note=PULSES,
+           grade_note=("φυσιολογική μέτρηση", "physiological measurement")),
+    Preset("pt-3000", Spec(PT, 3000), ("A",),
+           ("Συχνότητα της συμβατικής ακοομετρίας, κοντά στην αντήχηση του ακουστικού πόρου. Δεν υπάρχει "
+            "επιβεβαιωμένη θεραπευτική ιδιότητα.",
+            "Conventional audiometry frequency, near the resonance of the ear canal. There is no confirmed "
+            "therapeutic property."),
+           (24, 38),
+           grade_note=("διαγνωστική μέτρηση", "diagnostic measurement")),
+    Preset("pt-3150", Spec(PT, 3150), ("A",),
+           ("Ανήκει στη σειρά συχνοτήτων των καμπυλών ίσης ακουστότητας ISO 226. Το πόσο δυνατός ακούγεται εξαρτάται "
+            "από τη στάθμη και από το άτομο.",
+            "One of the frequencies in the ISO 226 equal-loudness contours. How loud it sounds depends on the level "
+            "and on the person."),
+           (34,),
+           grade_note=("ακουστική", "acoustics")),
+    Preset("pt-3200", Spec(PT, 3200), ("B",),
+           ("Κέντρο ζώνης σε μελέτη τονότοπης οργάνωσης του ακουστικού φλοιού με fMRI. Δεν εξετάστηκε ψυχολογική ή "
+            "θεραπευτική επίδραση.",
+            "Centre of a band in an fMRI study of the tonotopic organisation of the auditory cortex. No "
+            "psychological or therapeutic effect was examined."),
+           (35,), note=MULTITONE, studied="MTB",
+           grade_note=("φυσιολογική μέτρηση", "physiological measurement")),
+    Preset("pt-4000", Spec(PT, 4000), ("A",),
+           ("Συχνότητα ακοομετρίας και εξετάσεων ABR, που χρησιμοποιήθηκε και σε fMRI του ακουστικού φλοιού. Καμία "
+            "απόδειξη ότι χαλαρώνει ή αυξάνει τη νοημοσύνη.",
+            "Frequency used in audiometry and ABR tests, and also in fMRI of the auditory cortex. No proof that it "
+            "relaxes or raises intelligence."),
+           (24, 31, 32, 33),
+           grade_note=("διαγνωστική μέτρηση", "diagnostic measurement")),
+    Preset("pt-5000", Spec(PT, 5000), ("A",),
+           ("Ανήκει στη σειρά συχνοτήτων των καμπυλών ίσης ακουστότητας ISO 226. Το πόσο δυνατός ακούγεται εξαρτάται "
+            "από τη στάθμη και από το άτομο.",
+            "One of the frequencies in the ISO 226 equal-loudness contours. How loud it sounds depends on the level "
+            "and on the person."),
+           (34,),
+           grade_note=("ακουστική", "acoustics")),
+    Preset("pt-5657", Spec(PT, 5657), ("B",),
+           ("Τόνος σε παλμούς που χρησιμοποιήθηκε στη χαρτογράφηση του ακουστικού φλοιού με fMRI. Δεν εξετάστηκε "
+            "ψυχολογική επίδραση.",
+            "Pulsed tone used for mapping the auditory cortex with fMRI. No psychological effect was examined."),
+           (31,), note=PULSES,
+           grade_note=("φυσιολογική μέτρηση", "physiological measurement")),
+    Preset("pt-6000", Spec(PT, 6000), ("A", "B"),
+           ("Συχνότητα ακοομετρίας, μέσα στην περιοχή όπου ελέγχεται η απώλεια ακοής από θόρυβο. Δεν αποδεικνύεται "
+            "γενική ψυχολογική επίδραση.",
+            "Audiometry frequency, within the region checked for noise-induced hearing loss. No general "
+            "psychological effect is demonstrated."),
+           (24, 39),
+           grade_note=("A μέτρηση, B συσχέτιση", "A measurement, B association")),
+    Preset("pt-6300", Spec(PT, 6300), ("A",),
+           ("Ανήκει στη σειρά συχνοτήτων των καμπυλών ίσης ακουστότητας ISO 226. Το πόσο δυνατός ακούγεται εξαρτάται "
+            "από τη στάθμη και από το άτομο.",
+            "One of the frequencies in the ISO 226 equal-loudness contours. How loud it sounds depends on the level "
+            "and on the person."),
+           (34,),
+           grade_note=("ακουστική", "acoustics")),
+    Preset("pt-6400", Spec(PT, 6400), ("B",),
+           ("Κέντρο ζώνης σε μελέτη τονότοπης οργάνωσης του ακουστικού φλοιού με fMRI. Δεν εξετάστηκε ψυχολογική ή "
+            "θεραπευτική επίδραση.",
+            "Centre of a band in an fMRI study of the tonotopic organisation of the auditory cortex. No "
+            "psychological or therapeutic effect was examined."),
+           (35,), note=MULTITONE, studied="MTB",
+           grade_note=("φυσιολογική μέτρηση", "physiological measurement")),
+    Preset("pt-8000", Spec(PT, 8000), ("A",),
+           ("Η ανώτερη συχνότητα της συνήθους ακοομετρίας, που χρησιμοποιήθηκε και σε χαρτογράφηση του ακουστικού "
+            "φλοιού. Η ευαισθησία διαφέρει με την ηλικία.",
+            "The highest frequency of ordinary audiometry, also used in mapping the auditory cortex. Sensitivity "
+            "differs with age."),
+           (24, 31),
+           grade_note=("μέτρηση", "measurement")),
+    Preset("pt-9000", Spec(PT, 9000), ("A",),
+           ("Η πρώτη συχνότητα της εκτεταμένης ακοομετρίας (EHFA). Τα κατώφλια ακοής ανεβαίνουν με την ηλικία. Καμία "
+            "ειδική ψυχολογική δράση.",
+            "The first frequency of extended high-frequency audiometry (EHFA). Hearing thresholds rise with age. No "
+            "specific psychological effect."),
+           (24, 44, 45),
+           grade_note=("μέτρηση", "measurement")),
+    Preset("pt-10000", Spec(PT, 10000), ("A", "Ø"),
+           ("Συχνότητα EHFA, που θέλει βαθμονομημένο εξοπλισμό. Δεν τεκμηριώθηκε επίδραση σε μνήμη, διαλογισμό ή "
+            "διάθεση.",
+            "EHFA frequency that needs calibrated equipment. No effect on memory, meditation or mood was documented."),
+           (44, 45),
+           grade_note=("A μέτρηση, Ø θεραπεία", "A measurement, Ø therapy")),
+    Preset("pt-11200", Spec(PT, 11200), ("A",),
+           ("Συχνότητα EHFA, με καταγεγραμμένες διαφορές ανάμεσα σε ηλικιακές ομάδες.",
+            "EHFA frequency, with recorded differences between age groups."),
+           (45,),
+           grade_note=("μέτρηση", "measurement")),
+    Preset("pt-12000", Spec(PT, 12000), ("B",),
+           ("Μετρήθηκε σε 25 νέους ενήλικες. Το κατώφλι ακοής έπεφτε ελαφρά εδώ, λόγω αντήχησης του ακουστικού "
+            "πόρου.",
+            "Measured in 25 young adults. The hearing threshold dropped slightly here, because of ear canal "
+            "resonance."),
+           (46,),
+           grade_note=("ειδικές μετρήσεις", "specific measurements")),
+    Preset("pt-12500", Spec(PT, 12500), ("A",),
+           ("Συχνότητα EHFA και η ανώτατη των καμπυλών ISO 226. Δεν αποδεικνύεται επίδραση στη συγκέντρωση.",
+            "EHFA frequency and the highest one in the ISO 226 contours. No effect on concentration is demonstrated."),
+           (34, 45),
+           grade_note=("μέτρηση", "measurement")),
+    Preset("pt-14000", Spec(PT, 14000), ("A",),
+           ("Συχνότητα EHFA. Μετά τα 40 χρόνια το διάμεσο κατώφλι ακοής ήταν πολύ υψηλότερο. Δεν τεκμηριώνεται "
+            "ψυχολογικό όφελος.",
+            "EHFA frequency. After the age of 40 the median hearing threshold was much higher. No psychological "
+            "benefit is documented."),
+           (45,),
+           grade_note=("μέτρηση", "measurement")),
+    Preset("pt-15000", Spec(PT, 15000), ("B", "Ø"),
+           ("Μέσα στη ζώνη της εκτεταμένης ακοής. Αρκετοί δεν τον ακούν. Δεν βρέθηκε ξεχωριστή μελέτη αυτής της "
+            "τιμής.",
+            "Within the extended hearing range. Quite a few people cannot hear it. No separate study of this value "
+            "was found."),
+           (44, 46),
+           grade_note=("B για το εύρος, Ø για θεραπεία", "B for the range, Ø for therapy")),
+    Preset("pt-16000", Spec(PT, 16000), ("A",),
+           ("Η τελευταία συχνότητα της EHFA. Τα κατώφλια ακοής ανεβαίνουν αισθητά με την ηλικία.",
+            "The last EHFA frequency. Hearing thresholds rise markedly with age."),
+           (24, 44, 45),
+           grade_note=("μέτρηση", "measurement")),
+    Preset("pt-17000", Spec(PT, 17000), ("B", "Ø"),
+           ("Μπορεί να ακούγεται από ορισμένους. Δεν βρέθηκε θεραπευτική δοκιμή αυτής της τιμής.",
+            "Some people may hear it. No therapeutic trial of this value was found."),
+           (46, 47, 48),
+           grade_note=("B για το εύρος, Ø για θεραπεία", "B for the range, Ø for therapy")),
+    Preset("pt-18000", Spec(PT, 18000), ("B",),
+           ("Κοντά στο ανώτερο όριο της ακοής. Σε μία μελέτη οι μετρήσεις πάνω από αυτό ίσως επηρεάστηκαν από "
+            "χαμηλότερες παραμορφώσεις του σήματος.",
+            "Near the upper limit of hearing. In one study, measurements above it may have been affected by "
+            "lower-frequency distortion of the signal."),
+           (46, 48),
+           grade_note=("μεθοδολογικά περιορισμένη", "methodologically limited")),
+    Preset("pt-19000", Spec(PT, 19000), ("B", "Ø"),
+           ("Ακούγεται από λίγους. Η μέτρηση θέλει έλεγχο των παραμορφώσεων. Δεν βρέθηκε επίδραση στη διάθεση ή στη "
+            "νόηση.",
+            "Heard by few people. Measuring it requires checking for distortion. No effect on mood or cognition was "
+            "found."),
+           (46, 48),
+           grade_note=("B για το εύρος, Ø για θεραπεία", "B for the range, Ø for therapy")),
+    Preset("pt-20000", Spec(PT, 20000), ("N",),
+           ("Διπλά τυφλό πείραμα με τόνο που δεν ακουγόταν δεν βρήκε συμπτώματα έναντι εικονικής έκθεσης, παρά μόνο "
+            "μικρές ενδείξεις nocebo. Δεν ισχύει για ακουστή ή ισχυρότερη έκθεση.",
+            "A double-blind experiment with an inaudible tone found no symptoms compared with sham exposure, only "
+            "small signs of nocebo. This does not extend to audible or stronger exposure."),
+           (49,),
+           grade_note=("συγκεκριμένο πρωτόκολλο", "specific protocol")),
+    Preset("pt-21000", Spec(PT, 21000), ("B", "Ø"),
+           ("Οριακός υπέρηχος. Μέσα στο εύρος μελέτης κατωφλίων ακοής, χωρίς ξεχωριστό θεραπευτικό ή ψυχολογικό "
+            "αποτέλεσμα.",
+            "Borderline ultrasound. Within the range of a hearing threshold study, with no separate therapeutic or "
+            "psychological result."),
+           (48,),
+           grade_note=("B για το εύρος, Ø για θεραπεία", "B for the range, Ø for therapy")),
+    Preset("pt-22000", Spec(PT, 22000), ("B", "Ø"),
+           ("Οριακός υπέρηχος. Δεν έχει τεκμηριωθεί επίδραση καθαρού τόνου στο EEG, στη μνήμη ή στον διαλογισμό.",
+            "Borderline ultrasound. No effect of a pure tone on EEG, memory or meditation has been documented."),
+           (48, 50),
+           claim=("«Υψηλότερη συνείδηση»: ισχυρισμός χωρίς τεκμηρίωση.",
+                  "“Higher consciousness”: a claim without evidence."),
+           grade_note=("B για το εύρος, Ø για θεραπεία", "B for the range, Ø for therapy")),
 ]
 
 _NOT_SOUND = ("Το EEG μετρά ηλεκτρικές ταλαντώσεις του εγκεφάλου. Δεν είναι ήχος και δεν αναπαράγεται.",
@@ -537,6 +825,89 @@ INFO_ENTRIES = [
               ("Χρειάζεται μετατροπείς που δονούν το σώμα. Ο ήχος από ακουστικά δεν είναι το ίδιο ερέθισμα.",
                "It needs transducers that vibrate the body. Sound from headphones is not the same stimulus."), (17,),
               40.02),
+    InfoEntry("info-tinnitus", ("1000–8000 Hz, κατά άτομο", "1000–8000 Hz, individual"), "NM", ("C", "N"),
+              ("Μουσική από την οποία αφαιρείται η περιοχή γύρω από τη συχνότητα της εμβοής κάθε ατόμου. Τα "
+               "αποτελέσματα είναι μεικτά. Η κατευθυντήρια οδηγία VA/DoD του 2024 βρίσκει τα στοιχεία ανεπαρκή, υπέρ "
+               "ή κατά.",
+               "Music with the region around each person's tinnitus frequency removed. Results are mixed. The 2024 "
+               "VA/DoD guideline finds the evidence insufficient, for or against."),
+              ("Χρειάζεται μέτρηση της εμβοής από ειδικό και επεξεργασμένη μουσική. Ένας τόνος στην ίδια συχνότητα "
+               "δεν είναι το ίδιο ερέθισμα.",
+               "It needs a professional measurement of the tinnitus and processed music. A tone at the same "
+               "frequency is not the same stimulus."),
+              (40, 41), 1000.5, ("αβέβαιη αποτελεσματικότητα", "uncertain efficacy")),
+    InfoEntry("info-harsh", ("2500–5500 Hz", "2500–5500 Hz"), "MIX", ("B",),
+              ("Σύνθετοι ήχοι, όπως η κιμωλία στον πίνακα, κρίθηκαν πιο δυσάρεστοι σε αυτή τη ζώνη όταν η ένταση "
+               "μεταβαλλόταν 1–16 φορές το δευτερόλεπτο. Σε έρευνα fMRI αποκρίθηκαν ο ακουστικός φλοιός και η "
+               "αμυγδαλή. Δεν αφορά κάθε καθαρό τόνο.",
+               "Complex sounds, such as chalk on a blackboard, were rated more unpleasant in this band when the "
+               "level varied 1–16 times per second. In fMRI research the auditory cortex and the amygdala responded. "
+               "It does not apply to every pure tone."),
+              ("Οι μελέτες χρησιμοποίησαν σύνθετους ήχους, όχι έναν τόνο.",
+               "The studies used complex sounds, not a single tone."),
+              (36, 37), 2500.5, ("ειδικές συνθήκες", "specific conditions")),
+    InfoEntry("info-notch", ("3000–6000 Hz", "3000–6000 Hz"), "HL", ("B",),
+              ("Περιοχή όπου το ακοόγραμμα μπορεί να δείξει εγκοπή από έκθεση σε θόρυβο. Ανασκόπηση 84 μελετών "
+               "δείχνει ότι η σχέση δεν είναι απλή.",
+               "Region where the audiogram may show a notch from noise exposure. A review of 84 studies shows that "
+               "the relationship is not straightforward."),
+              ("Είναι εύρημα εξέτασης ακοής, όχι ήχος. Το πρόγραμμα δεν κάνει εξέταση ακοής.",
+               "It is a finding of a hearing test, not a sound. The program does not test hearing."),
+              (38, 39), 3000.5, ("διαγνωστική συσχέτιση", "diagnostic association")),
+    InfoEntry("info-ehf", ("8000–16000 Hz", "8000–16000 Hz"), "RNG", ("B",),
+              ("Η ακοή πάνω από τα 8 kHz συμβάλλει στην κατανόηση της ομιλίας μέσα σε θόρυβο. Από 116 άτομα με "
+               "«φυσιολογική» ακοή, 74 είχαν κάποια απώλεια πάνω από τα 8 kHz.",
+               "Hearing above 8 kHz contributes to understanding speech in noise. Of 116 people with “normal” "
+               "hearing, 74 had some loss above 8 kHz."),
+              ("Αφορά όλη τη ζώνη και την ομιλία, όχι έναν τόνο.",
+               "It concerns the whole band and speech, not a single tone."),
+              (42, 43), 8000.5, ("συσχέτιση και ψυχοακουστική", "association and psychoacoustics")),
+    InfoEntry("info-speech", ("Περίπου 13000 Hz", "About 13000 Hz"), "SP", ("B",),
+              ("Κατά μέσο όρο οι ακροατές αντιλαμβάνονταν ότι κόπηκαν οι υψηλές συχνότητες της ομιλίας, όταν το όριο "
+               "ήταν έως περίπου 13 kHz.",
+               "On average, listeners noticed that the high frequencies of speech had been cut when the limit was up "
+               "to about 13 kHz."),
+              ("Η μελέτη χρησιμοποίησε φιλτραρισμένη ομιλία, όχι καθαρό τόνο.",
+               "The study used filtered speech, not a pure tone."),
+              (43,), 13000.0, ("ψυχοακουστική", "psychoacoustics")),
+    InfoEntry("info-vhf", ("13500–20000 Hz", "13500–20000 Hz"), "RNG", ("B", "N"),
+              ("Ακουστοί τόνοι σε αυτή τη ζώνη προκάλεσαν μεγαλύτερη δυσφορία από τόνο 1 kHz. Δεν άλλαξαν η επίδοση "
+               "προσοχής και η δερματική αγωγιμότητα. Όσοι ανέφεραν ήδη ευαισθησία δυσκολεύονταν και να "
+               "συγκεντρωθούν.",
+               "Audible tones in this band caused more discomfort than a 1 kHz tone. Attention performance and skin "
+               "conductance did not change. People who already reported sensitivity also found it harder to "
+               "concentrate."),
+              ("Στη μελέτη η στάθμη ρυθμιζόταν για κάθε άτομο, στα 82–92 dB, με βαθμονομημένο εξοπλισμό. Μην "
+               "προσπαθήσετε να την επαναλάβετε.",
+               "In the study the level was set for each person, at 82–92 dB, with calibrated equipment. Do not try "
+               "to repeat it."),
+              (47,), 13500.0, ("B για δυσφορία, N για επίδοση", "B for discomfort, N for performance")),
+    InfoEntry("info-limit", ("16000–20000 Hz", "16000–20000 Hz"), "RNG", ("B",),
+              ("Τα κατώφλια ακοής ανεβαίνουν απότομα προς τα 20 kHz, με μεγάλες διαφορές από άτομο σε άτομο. Το ότι "
+               "ακούει κάποιος τόσο ψηλά δεν δείχνει ειδική κατάσταση συνείδησης.",
+               "Hearing thresholds rise steeply towards 20 kHz, with large differences between people. Hearing this "
+               "high does not indicate a special state of consciousness."),
+              ("Αφορά όλη τη ζώνη. Οι τόνοι 16000 έως 20000 Hz υπάρχουν χωριστά στον κατάλογο.",
+               "It concerns the whole band. The tones from 16000 to 20000 Hz are listed separately in the catalogue."),
+              (46, 48), 16000.5, ("φυσιολογική μέτρηση", "physiological measurement")),
+    InfoEntry("info-us", ("20000–22000 Hz", "20000–22000 Hz"), "RNG", ("B", "Ø"),
+              ("Λίγοι ακούν τόσο ψηλά. Η έρευνα για την έκθεση του κοινού σε υπερήχους μέσω του αέρα είναι "
+               "περιορισμένη και οι οδηγίες ανεπαρκείς. Δεν υπάρχει καθιερωμένη θεραπευτική ή γνωστική δράση.",
+               "Few people hear this high. Research on public exposure to airborne ultrasound is limited and the "
+               "guidelines are inadequate. There is no established therapeutic or cognitive effect."),
+              ("Αφορά όλη τη ζώνη. Μην επιχειρείτε αυτοσχέδια έκθεση σε υπερήχους.",
+               "It concerns the whole band. Do not attempt improvised exposure to ultrasound."),
+              (48, 50), 20000.5, ("B για τα κατώφλια, Ø για θεραπεία", "B for thresholds, Ø for therapy")),
+    InfoEntry("info-hypersonic", ("Πάνω από 20 kHz, μουσική", "Above 20 kHz, music"), "MT", ("C", "N"),
+              ("Το λεγόμενο hypersonic effect: το 2000 αναφέρθηκε αύξηση άλφα στο EEG με μουσική που είχε και "
+               "συστατικά πάνω από 22 kHz, μόνο όταν παίζονταν μαζί με τα ακουστά. Μελέτη του 2020 σε 38 άτομα δεν "
+               "βρήκε ότι ο εγκέφαλος ξεχωρίζει τέτοια συστατικά.",
+               "The so-called hypersonic effect: in 2000 an increase in EEG alpha was reported with music that also "
+               "had components above 22 kHz, only when played together with the audible ones. A 2020 study of 38 "
+               "people did not find that the brain distinguishes such components."),
+              ("Χρειάζεται ειδική ηχογράφηση και εξοπλισμός. Δεν ήταν πείραμα καθαρού τόνου.",
+               "It needs a special recording and equipment. It was not a pure tone experiment."),
+              (51, 52), 22001.0, ("διαφορετικές μετρήσεις", "different measurements")),
 ]
 
 BY_ID = {p.id: p for p in PRESETS}
@@ -545,3 +916,227 @@ DEFAULT_ID = "pt-440"
 
 def all_entries():
     return sorted(PRESETS + INFO_ENTRIES, key=lambda e: e.spec.freq if isinstance(e, Preset) else e.sort)
+
+# -- εφαρμογές ---------------------------------------------------------------------------------------------------------
+# Σύντομες ετικέτες μόνο από όσα γράφει ο κατάλογος για κάθε καταχώριση. Η αντιστοίχιση γράφεται εδώ με το χέρι, μαζί με
+# την πηγή της. Δεν βγαίνει από αναζήτηση λέξεων.
+USE_NAMES = {
+    "sleep": ("Ύπνος", "Sleep"),
+    "relaxation": ("Χαλάρωση", "Relaxation"),
+    "stress": ("Στρες και ένταση", "Stress and tension"),
+    "anxiety": ("Άγχος", "Anxiety"),
+    "mood": ("Διάθεση", "Mood"),
+    "attention": ("Προσοχή και εγρήγορση", "Attention and vigilance"),
+    "memory": ("Μνήμη", "Memory"),
+    "cognition": ("Γνωστική επίδοση", "Cognitive performance"),
+    "creativity": ("Δημιουργική σκέψη", "Creative thinking"),
+    "arousal": ("Συναισθηματική διέγερση", "Emotional arousal"),
+    "heart": ("Καρδιακός ρυθμός", "Heart rate"),
+    "pain": ("Πόνος", "Pain"),
+    "alzheimer": ("Νόσος Alzheimer", "Alzheimer's disease"),
+    "tinnitus": ("Εμβοές", "Tinnitus"),
+    "discomfort": ("Δυσφορία και συμπτώματα", "Discomfort and symptoms"),
+    "hearing": ("Έλεγχος ακοής", "Hearing test"),
+    "threshold": ("Όρια ακοής", "Limits of hearing"),
+    "noise-damage": ("Βλάβη ακοής από θόρυβο", "Hearing damage from noise"),
+    "speech": ("Κατανόηση ομιλίας", "Speech perception"),
+    "assr": ("Μέτρηση ακουστικής απόκρισης", "Auditory response measurement"),
+    "cortex": ("Χαρτογράφηση ακουστικού φλοιού", "Auditory cortex mapping"),
+    "loudness": ("Καμπύλες ίσης ακουστότητας", "Equal-loudness contours"),
+    "tuning": ("Κούρδισμα μουσικής", "Music tuning"),
+    "archaeo": ("Ακουστική αρχαίων χώρων", "Acoustics of ancient sites"),
+    "meditation": ("Διαλογισμός", "Meditation"),
+    "awareness": ("Διευρυμένη επίγνωση", "Expanded awareness"),
+    "inner": ("Εσωτερικές εμπειρίες", "Inner experiences"),
+    "ritual": ("Τελετουργική χρήση", "Ritual use"),
+    "cleansing": ("Ενεργειακός καθαρισμός", "Energetic cleansing"),
+    "restoration": ("Ενεργειακή αποκατάσταση", "Energetic restoration"),
+    "fear": ("Φόβος και αρνητικότητα", "Fear and negativity"),
+    "past": ("Υπέρβαση αρνητικών εμπειριών", "Overcoming negative experiences"),
+    "harmony": ("Αρμονία με τη φύση", "Harmony with nature"),
+    "earth": ("Συντονισμός με τη Γη", "Resonance with the Earth"),
+    "love": ("Αγάπη", "Love"),
+    "dna": ("Αποκατάσταση DNA", "DNA repair"),
+    "relations": ("Σχέσεις", "Relationships"),
+    "intuition": ("Διαίσθηση", "Intuition"),
+    "awakening": ("Πνευματική αφύπνιση", "Spiritual awakening"),
+    "self": ("Ανώτερος εαυτός", "Higher self"),
+    "consciousness": ("Ανώτερη συνείδηση", "Higher consciousness"),
+    "chakra1": ("1ο τσάκρα, ρίζας (Μουλαντάρα)", "1st chakra, root (Muladhara)"),
+    "chakra2": ("2ο τσάκρα, ιερό (Σβαντιστάνα)", "2nd chakra, sacral (Svadhisthana)"),
+    "chakra3": ("3ο τσάκρα, ηλιακό πλέγμα (Μανιπούρα)", "3rd chakra, solar plexus (Manipura)"),
+    "chakra4": ("4ο τσάκρα, καρδιάς (Αναχάτα)", "4th chakra, heart (Anahata)"),
+    "chakra5": ("5ο τσάκρα, λαιμού (Βισούντα)", "5th chakra, throat (Vishuddha)"),
+    "chakra6": ("6ο τσάκρα, τρίτο μάτι (Άτζνα)", "6th chakra, third eye (Ajna)"),
+    "chakra7": ("7ο τσάκρα, κορυφής (Σαχασράρα)", "7th chakra, crown (Sahasrara)"),
+    "telepathy": ("Τηλεπάθεια (πειράματα Ganzfeld)", "Telepathy (Ganzfeld experiments)"),
+}
+
+# Γράφεται κάτω από τις εφαρμογές όπου υπάρχει τσάκρα. Οι άλλες τιμές είναι του πίνακα 2 της [55].
+CHAKRA_NOTE = (
+    "Τσάκρα: σύγχρονη αντιστοίχιση. Δεν βρέθηκε αξιόπιστη μελέτη ότι η συχνότητα ενεργοποιεί το τσάκρα. Άλλες κλίμακες "
+    "δίνουν διαφορετικά Hz.",
+    "Chakras: a modern pairing. No reliable study was found showing that the frequency activates the chakra. Other scales "
+    "give different Hz.")
+CHAKRA_MORE = {
+    "chakra3": ("Οι μελέτες για τα 528 Hz δεν αφορούσαν τα τσάκρα.", "The 528 Hz studies were not about chakras."),
+    "chakra7": ("Η πηγή [55] γράφει 936 Hz. Τα 963 Hz είναι από την [56].",
+                "Source [55] gives 936 Hz. The 963 Hz value is from [56]."),
+}
+
+USE_STATUS = {
+    "S": ("Μελετήθηκε", "Studied"),
+    "U": ("Μελετήθηκε, αβέβαιο αποτέλεσμα", "Studied, uncertain result"),
+    "N": ("Μελετήθηκε, δεν βρέθηκε αποτέλεσμα", "Studied, no effect found"),
+    "W": ("Μελετήθηκε, χειρότερη επίδοση", "Studied, poorer performance"),
+    "E": ("Καθιερωμένη χρήση", "Established use"),
+    "D": ("Ισχυρισμός χωρίς απόδειξη", "Unproven claim"),
+}
+
+# Η μελέτη δεν έγινε με τον ήχο που παίζει εδώ.
+USE_STIMULUS = {
+    "MT": ("με μουσική", "with music"),
+    "MTB": ("με πολυτονικό ήχο", "with multi-tone sound"),
+}
+
+
+def _uses(text):
+    """«sleep S 1; relaxation D 19,20» -> (("sleep", "S", (1,)), ("relaxation", "D", (19, 20)))"""
+    out = []
+    for part in text.split(";"):
+        if part.strip():
+            tag, status, refs = part.split()
+            out.append((tag, status, tuple(int(n) for n in refs.split(","))))
+    return tuple(out)
+
+
+_LOPEZ = "arousal N 8"
+_NONE = ""                         # ο κατάλογος δεν αναφέρει εφαρμογή
+USES = {k: _uses(v) for k, v in {
+    "am-0.1": _NONE,
+    "bb-0.25": "sleep S 1",
+    "am-0.8": "sleep S 3",
+    "bb-1": "sleep U 1",
+    "bb-1.5": "attention W 4; relaxation D 19",
+    "bb-2": _NONE,
+    "bb-3": "sleep S 6",
+    "bb-3-174": "sleep S 7; mood S 7",
+    "bb-4": "attention W 4; relaxation D 19",
+    "bb-4.53": _LOPEZ,
+    "bb-5": "meditation D 19; awareness D 19",
+    "bb-6-250": "stress S 9; meditation D 9",
+    "mb-6": "anxiety S 10",
+    "bb-6-340": "memory N 11; anxiety N 11",
+    "bb-7": "inner D 19",
+    "bb-8.97": _LOPEZ,
+    "mb-10": "anxiety S 10",
+    "bb-10-340": "stress U 11; memory N 11; anxiety N 11",
+    "bb-10-creative": "creativity U 13",
+    "bb-16-24a": "attention S 4; mood S 4",
+    "bb-16-340": "memory N 11; anxiety N 11",
+    "bb-17.93": _LOPEZ,
+    "pt-20": _NONE,
+    "am-20": "assr E 14",
+    "bb-24": "attention S 4; mood S 4",
+    "bb-34.49": _LOPEZ,
+    "am-40": "assr E 14",
+    "bb-40": "attention N 15; anxiety N 15",
+    "bb-40-creative": "creativity U 13",
+    "mb-40": "anxiety S 10",
+    "bb-57.3": _LOPEZ,
+    "am-90": "hearing E 14; assr E 14",
+    "pt-90": "archaeo S 18",
+    "pt-100": "archaeo S 18",
+    "pt-110": "archaeo S 18; ritual D 18",
+    "pt-111": "ritual D 18",
+    "pt-120": "archaeo S 18",
+    "pt-125": "hearing E 24",
+    "pt-130": "archaeo S 18",
+    "pt-174": "pain D 23; stress D 23; cleansing D 23",
+    "pt-250": "hearing E 24",
+    "pt-285": "restoration D 23",
+    "pt-340": _NONE,
+    "pt-373": _NONE,
+    "pt-396": "fear D 23; chakra1 D 55",
+    "pt-417": "past D 23; cleansing D 23; chakra2 D 55",
+    "pt-432": "anxiety S 26; heart U 25; cognition N 27; harmony D 25,26",
+    "pt-440": "tuning E 25,26; anxiety S 26",
+    "pt-500": "hearing E 24",
+    "pt-528": "stress S 28; cognition N 27; love D 23; dna D 23; chakra3 D 55",
+    "pt-639": "relations D 23; love D 23; chakra4 D 55",
+    "pt-741": "cleansing D 23; chakra5 D 55",
+    "pt-852": "intuition D 23; awakening D 23; chakra6 D 55",
+    "pt-963": "self D 23; chakra7 D 56",
+    "pt-1000": "hearing E 24,32,33; assr E 14",
+    "pt-1250": "loudness E 34",
+    "pt-1414": "cortex S 31",
+    "pt-1600": "cortex S 35",
+    "pt-2000": "hearing E 24,32,33",
+    "pt-2500": "loudness E 34",
+    "pt-2828": "cortex S 31",
+    "pt-3000": "hearing E 24",
+    "pt-3150": "loudness E 34",
+    "pt-3200": "cortex S 35",
+    "pt-4000": "hearing E 24,32,33; cortex S 31",
+    "pt-5000": "loudness E 34",
+    "pt-5657": "cortex S 31",
+    "pt-6000": "hearing E 24; noise-damage S 39",
+    "pt-6300": "loudness E 34",
+    "pt-6400": "cortex S 35",
+    "pt-8000": "hearing E 24; cortex S 31",
+    "pt-9000": "hearing E 24,44,45",
+    "pt-10000": "hearing E 44,45",
+    "pt-11200": "hearing E 45",
+    "pt-12000": "threshold S 46",
+    "pt-12500": "hearing E 45; loudness E 34",
+    "pt-14000": "hearing E 45",
+    "pt-15000": "threshold S 44,46",
+    "pt-16000": "hearing E 24,44,45",
+    "pt-17000": "threshold S 46,48",
+    "pt-18000": "threshold S 46,48",
+    "pt-19000": "threshold S 46,48",
+    "pt-20000": "discomfort N 49",
+    "pt-21000": "threshold S 48",
+    "pt-22000": "threshold S 48; consciousness D 48,50",
+    "info-cl": "sleep S 2; memory S 2",
+    "info-delta": "relaxation D 19",
+    "info-if": "discomfort N 5",
+    "info-theta": "meditation D 19",
+    "info-schumann": "earth D 12",
+    "info-alpha": _NONE,
+    "info-12": _NONE,
+    "info-beta": _NONE,
+    "info-gamma": "consciousness D 21",
+    "info-genus": "alzheimer U 16",
+    "info-vat": "pain U 17",
+    "info-tinnitus": "tinnitus U 40,41",
+    "info-harsh": "discomfort S 36,37",
+    "info-notch": "noise-damage S 38,39",
+    "info-ehf": "speech S 42,43",
+    "info-speech": "speech S 43",
+    "info-vhf": "discomfort S 47; attention N 47",
+    "info-limit": "threshold S 46,48",
+    "info-us": "threshold S 48",
+    "info-hypersonic": _NONE,
+}.items()}
+
+# Ο κατάλογος (§11) συνδέει την τηλεπάθεια μόνο με τον θόρυβο των πειραμάτων Ganzfeld, όχι με κάποια συχνότητα.
+NOISE_USES = _uses("telepathy D 22")
+
+
+def uses_of(spec, entry=None):
+    """(εφαρμογές, κωδικός ερεθίσματος, βρέθηκε στον κατάλογο) για αυτό που είναι επιλεγμένο.
+
+    Χωρίς προεπιλογή μετρούν μόνο καταχωρίσεις με ακριβώς ίδια συχνότητα και ίδιο τύπο. Οι κοντινές δεν αναφέρονται.
+    """
+    if entry is not None:
+        return USES[entry.id], getattr(entry, "studied", ""), True
+    if spec.kind in (WN, PN):
+        return NOISE_USES, "", True
+    same = [p for p in PRESETS if p.spec.kind == spec.kind and p.spec.freq == spec.freq]
+    out = []
+    for p in same:
+        for u in USES[p.id]:
+            if u not in out:
+                out.append(u)
+    return tuple(out), same[0].studied if same else "", bool(same)

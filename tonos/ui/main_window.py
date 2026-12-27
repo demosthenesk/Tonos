@@ -4,15 +4,17 @@ from tonos.qt import (QApplication, QHBoxLayout, QKeySequence, QLabel, QMainWind
 
 from tonos import APP_NAME, VERSION
 from tonos.i18n import tr
-from tonos.texts import headline
+from tonos.texts import headline, high_tone_question
 from tonos.ui.icons import app_icon, app_pixmap, svg_icon
-from tonos.ui.pages import (CataloguePage, ExportPage, InfoPage, MinePage, PlayerPage, SettingsPage, ask, fit_all, tell)
-from tonos.ui.style import THEMES, color, stylesheet
+from tonos.ui.pages import (CataloguePage, EvidencePage, ExportPage, InfoPage, MinePage, PlayerPage,
+                            SettingsPage, ask, fit_all, tell)
+from tonos.ui.style import THEMES, color, load_fonts, stylesheet
 from tonos.ui.widgets import label
 
 
 def nav_items():
     return [("player", tr("Αναπαραγωγή", "Player"), "wave"), ("catalogue", tr("Κατάλογος", "Catalogue"), "list"),
+            ("evidence", tr("Τεκμηρίωση", "Evidence"), "evidence"),
             ("mine", tr("Οι συχνότητές μου", "My frequencies"), "star"), ("export", tr("Εξαγωγή WAV", "WAV export"),
                                                                        "download"),
             ("settings", tr("Ρυθμίσεις", "Settings"), "settings"),
@@ -49,6 +51,7 @@ class MainWindow(QMainWindow):
         ctl.volumeChanged.connect(lambda: [p._sync_volume() for p in self._built("player")])
         ctl.userPresetsChanged.connect(self._user_presets)
         ctl.exportChanged.connect(lambda: [p.sync_export() for p in self._built("export")])
+        ctl.confirm_high = lambda: ask(self, high_tone_question(), tr("Κατάλαβα", "I understand"), danger=True)
         ctl.failed.connect(lambda m: tell(self, m))
         QShortcut(QKeySequence("Ctrl+Space"), self).activated.connect(ctl.toggle)
         QShortcut(QKeySequence("Escape"), self).activated.connect(ctl.stop)
@@ -60,6 +63,7 @@ class MainWindow(QMainWindow):
 
     def build(self):
         """Χτίζει όλη τη διεπαφή στην τρέχουσα γλώσσα και θέμα. Ο ήχος ζει στον Controller και δεν αγγίζεται."""
+        load_fonts()
         theme = self.theme
         old = self.takeCentralWidget()
         if old is not None:
@@ -117,10 +121,15 @@ class MainWindow(QMainWindow):
         if key == "player":
             page = PlayerPage(ctl, theme)
             page.openCatalogue.connect(lambda: self.go("catalogue"))
+            page.evidence.gradeClicked.connect(self.explain)
             page.fill_presets()
         elif key == "catalogue":
             page = CataloguePage(ctl, theme, self.memory)
+            page.evidence.gradeClicked.connect(self.explain)
             page.loaded.connect(lambda: self.go("player"))
+        elif key == "evidence":
+            page = EvidencePage(ctl, theme)
+            page.showGrade.connect(self.show_grade)
         elif key == "mine":
             page = MinePage(ctl, theme)
             page.loaded.connect(lambda: self.go("player"))
@@ -146,6 +155,15 @@ class MainWindow(QMainWindow):
         for k, (b, icon) in self.nav.items():
             b.setChecked(k == key)
             b.setIcon(svg_icon(icon, color(self.theme, "accent" if k == key else "muted")))
+
+    def explain(self, grade):
+        """Από το σήμα ενός βαθμού στην εξήγησή του."""
+        self.go("evidence")
+        self.pages["evidence"].open_grade(grade)
+
+    def show_grade(self, grade):
+        self.go("catalogue")
+        self.pages["catalogue"].show_grade(grade)
 
     def _spec(self):
         for p in self._built("player", "export"):
